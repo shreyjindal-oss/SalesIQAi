@@ -837,16 +837,28 @@ def _crawl_moves(dataset, run_ts, query, exclude_london, projects):
 
 
 # ============================================================================
-# FIRES — displacement-fire news-watch (GNews) + manually reported incidents
+# EMERGENCY DISPLACEMENT — news-watch (GNews) + manually reported incidents
 # ============================================================================
-# Fires that displace residents are an acute emergency-accommodation trigger
-# (the Grenfell → Building Safety Act lineage). No real-time official feed
-# exists (London Fire Brigade open data is monthly), so the live signal is a
-# verbatim news-watch, plus incidents the team logs by hand when a client calls.
+# Any sudden event that forces residents out of their homes is an acute
+# emergency-accommodation trigger: FIRES (the Grenfell → Building Safety Act
+# lineage) and STRUCTURAL/safety evacuations (cracks, transfer-slab faults,
+# "risk to life", gas explosions — e.g. the Canning Town / Caxton Works
+# evacuation of 250+ households). No real-time official feed exists, so the live
+# signal is a verbatim news-watch, each item tagged by cause, plus incidents the
+# team logs by hand when a client calls. The dataset key stays "fires".
 GNEWS_FIRE_QUERY = ('(fire OR blaze) (flats OR "tower block" OR "high-rise" OR "high rise" '
                     'OR apartments OR "care home" OR "student accommodation" OR estate OR "block of flats") '
                     '(evacuated OR evacuation OR displaced OR rehoused OR "made homeless" '
                     'OR "unable to return" OR relocated OR "temporary accommodation")')
+# Structural / building-safety evacuations that are NOT fires (same demand).
+GNEWS_STRUCTURAL_QUERY = ('(evacuated OR evacuation OR displaced OR "made homeless" OR rehoused '
+                          'OR "risk to life" OR "danger to life" OR "forced to leave") '
+                          '(structural OR unsafe OR crack OR cracks OR subsidence OR collapse '
+                          'OR "transfer slab" OR RAAC OR "dangerous building" OR "gas explosion" '
+                          'OR "prohibition order" OR demolition) '
+                          '(flats OR "tower block" OR apartments OR "block of flats" OR building OR estate)')
+# (query, cause) pairs the news-watch runs.
+_FIRE_QUERIES = [(GNEWS_FIRE_QUERY, "fire"), (GNEWS_STRUCTURAL_QUERY, "structural")]
 
 
 def _fire_id(link, title):
@@ -863,15 +875,16 @@ def crawl_fires(run_ts):
         it["is_new"] = bool(prev_raw) and (it.get("added_at", "") > prev_ts)
     prev_news_ids = {it["id"] for it in prev.get("items", []) if it.get("kind") == "news"}
     news, seen = [], set()
-    for n in _fetch_news(GNEWS_FIRE_QUERY, False, CONFIG["GNEWS_API_KEY"]):
-        nid = _fire_id(n.get("link"), n.get("title"))
-        if nid in seen:
-            continue
-        seen.add(nid)
-        news.append({"id": nid, "kind": "news", "title": n["title"],
-                     "publisher": n.get("publisher", ""), "publisher_url": n.get("publisher_url", ""),
-                     "link": n.get("link", ""), "pubDate": n.get("pubDate", ""),
-                     "is_new": nid not in prev_news_ids})
+    for query, cause in _FIRE_QUERIES:
+        for n in _fetch_news(query, False, CONFIG["GNEWS_API_KEY"]):
+            nid = _fire_id(n.get("link"), n.get("title"))
+            if nid in seen:
+                continue  # same article matched both queries — keep the first (fire wins)
+            seen.add(nid)
+            news.append({"id": nid, "kind": "news", "cause": cause, "title": n["title"],
+                         "publisher": n.get("publisher", ""), "publisher_url": n.get("publisher_url", ""),
+                         "link": n.get("link", ""), "pubDate": n.get("pubDate", ""),
+                         "is_new": nid not in prev_news_ids})
     items = manual + news
     new_ids = ([n["id"] for n in news if n["is_new"]] +
                [m["id"] for m in manual if m.get("is_new")]) if prev_raw else []
@@ -881,12 +894,13 @@ def crawl_fires(run_ts):
     return out
 
 
-def add_manual_fire(title, location, households, note, source_url, added_by):
+def add_manual_fire(title, location, households, note, source_url, added_by, cause="other"):
     run_ts = _now_ts()
     doc = store.get_json("fires") or {"generated_at": run_ts, "items": [], "new": []}
     fid = "m_" + datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")
-    item = {"id": fid, "kind": "manual",
-            "title": (title or location or "Reported fire incident")[:200],
+    cause = cause if cause in ("fire", "structural", "gas", "flood", "other") else "other"
+    item = {"id": fid, "kind": "manual", "cause": cause,
+            "title": (title or location or "Reported incident")[:200],
             "location": (location or "")[:200], "households": (str(households or ""))[:60],
             "note": (note or "")[:2000], "source_url": (source_url or "")[:500],
             "added_by": (added_by or "")[:120], "added_at": run_ts, "is_new": True}

@@ -214,7 +214,7 @@ tr.pdetail>td{background:var(--panel3);border-top:none}
 <div class="subnav">
 <button data-sub="decant-housing" class="active">Decant housing</button>
 <button data-sub="floods">Floods</button>
-<button data-sub="fires">Fires</button>
+<button data-sub="fires">Emergency displacement</button>
 <button data-sub="tenders">Govt Housing Tenders</button>
 </div>
 
@@ -273,16 +273,17 @@ Click any row for verbatim evidence quotes, decision links and the source PDF. N
 <div class="subpane" data-sub="fires">
 <div class="cards">
 <div class="card green"><div class="n" id="fire-last" style="font-size:15px;line-height:1.4;padding-top:5px">—</div><div class="l">Last crawl</div></div>
-<div class="card acc"><div class="n" id="fire-total">0</div><div class="l">Live fire signals</div></div>
+<div class="card acc"><div class="n" id="fire-total">0</div><div class="l">Live displacement signals</div></div>
 <div class="card red"><div class="n" id="fire-new">0</div><div class="l">New this run</div></div>
 <div class="card amber"><div class="n" id="fire-manual">0</div><div class="l">Reported by team</div></div>
 </div>
-<div class="sub">Fire incidents that displace residents — an acute emergency-accommodation trigger (the Grenfell → Building Safety Act lineage). No real-time official feed exists, so this is a <b>news-watch</b> (verbatim, source-linked headlines to qualify — not confirmed demand) plus incidents your team logs by hand when a client calls. Sources: <a href="https://gnews.io/" target="_blank">GNews</a> search, UK.</div>
+<div class="sub">Any sudden event that forces residents out of their homes — an acute emergency-accommodation trigger. Covers <b>fires</b> (the Grenfell → Building Safety Act lineage) and <b>structural / safety evacuations</b> (cracks, transfer-slab faults, "risk to life", gas — e.g. the Canning Town evacuation of 250+ households). No real-time official feed exists, so this is a <b>news-watch</b> (verbatim, source-linked headlines to qualify — not confirmed demand) plus incidents your team logs by hand when a client calls. Sources: <a href="https://gnews.io/" target="_blank">GNews</a> search, UK.</div>
 <div class="firebox" id="fire-add" style="background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0 16px">
   <div style="font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">➕ Log an incident (e.g. a client just called)</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px">
-    <input id="fire-i-title" placeholder="Building / location (e.g. Neutron Towers, London E14)" style="flex:2;min-width:220px">
-    <input id="fire-i-hh" placeholder="Households (e.g. 50+)" style="flex:0 0 130px;min-width:110px">
+    <input id="fire-i-title" placeholder="Building / location (e.g. Caxton Works, Canning Town E16)" style="flex:2;min-width:220px">
+    <select id="fire-i-cause" style="flex:0 0 150px;min-width:130px"><option value="structural">Structural / safety</option><option value="fire">Fire</option><option value="gas">Gas / explosion</option><option value="flood">Flood</option><option value="other">Other</option></select>
+    <input id="fire-i-hh" placeholder="Households (e.g. 250+)" style="flex:0 0 130px;min-width:110px">
     <input id="fire-i-src" placeholder="Source / link (optional)" style="flex:1;min-width:160px">
     <input id="fire-i-note" placeholder="Note (who called, what's needed…)" style="flex:2;min-width:220px">
     <button type="button" class="btn p" id="fire-i-add">Add incident</button>
@@ -734,7 +735,9 @@ function floodsRender(){
 }
 floodsRender();
 
-// ---- fires render (displacement-fire news-watch + manually reported incidents) ----
+// ---- emergency-displacement render (fire + structural news-watch + reported) ----
+const CAUSE_BADGE={fire:'<span class="badge b-decant">🔥 FIRE</span>',structural:'<span class="badge b-risk">🏗️ STRUCTURAL</span>',gas:'<span class="badge b-accom">💥 GAS</span>',flood:'<span class="badge b-ut">🌊 FLOOD</span>',other:'<span class="badge b-ftt">INCIDENT</span>'};
+function causeBadge(c){return CAUSE_BADGE[c]||CAUSE_BADGE.other;}
 function firesRender(){
   const f=FIRES, list=document.getElementById("fire-list"); if(!list) return;
   const g=f&&f.generated_at?new Date(f.generated_at):null;
@@ -743,37 +746,41 @@ function firesRender(){
   document.getElementById("fire-total").textContent=items.length;
   document.getElementById("fire-new").textContent=((f&&f.new)||[]).length;
   document.getElementById("fire-manual").textContent=items.filter(it=>it.kind==="manual").length;
-  if(!items.length){list.innerHTML='<div class="soon"><b>No fire signals in the current window.</b><br>The news-watch scans UK fire coverage daily for displacement incidents — and you can log one above the moment a client calls.</div>';return;}
+  if(!items.length){list.innerHTML='<div class="soon"><b>No displacement signals in the current window.</b><br>The news-watch scans UK coverage daily for fire and structural/safety evacuations — and you can log one above the moment a client calls.</div>';return;}
   list.innerHTML=items.map(it=>{
+    const cause=it.cause||(it.kind==="manual"?"other":"fire");
+    const causeWord=cause==="fire"?"fire":cause==="structural"?"structural / safety fault":cause==="gas"?"gas incident":cause==="flood"?"flood":"incident";
     if(it.kind==="manual"){
       const hh=it.households?(" · "+it.households+" households"):"";
-      const why="Reported by "+(it.added_by||"the team")+(it.location?(" — "+it.location):"")+hh+". Residents displaced by fire need emergency / temporary accommodation immediately — a warm, time-critical opportunity.";
+      const why="Reported by "+(it.added_by||"the team")+(it.location?(" — "+it.location):"")+hh+". Residents displaced by this "+causeWord+" need emergency / temporary accommodation immediately — a warm, time-critical opportunity.";
       const ev=[it.note||"", ((it.location?("Location: "+it.location):"")+(it.households?(" · Households: "+it.households):"")+" · logged "+((it.added_at||"").slice(0,16).replace("T"," ")))].filter(Boolean);
       return acard({cls:"s1", title:it.title, level:"MOBILISATION", isNew:it.is_new,
-        board:"fires", lead_id:it.id, badges:' <span class="badge b-doc">REPORTED</span>',
+        board:"fires", lead_id:it.id, badges:' '+causeBadge(cause)+' <span class="badge b-doc">REPORTED</span>',
         meta:"Logged by "+esc(it.added_by||"team")+(it.location?(" · "+esc(it.location)):""),
         why, size:it.households?("~"+esc(it.households)+" households displaced (reported)"):"scale to confirm",
         evidence:ev, terms:accomHits((it.title||"")+" "+(it.note||"")),
         url:it.source_url||"#", urlLabel:it.source_url?"Open source ↗":"No link yet"});
     }
-    const why="News signal — a fire that may displace residents. If homes are left unusable, an emergency / temporary accommodation window opens. Verbatim headline; qualify against the source before outreach.";
+    const why="News signal — a "+causeWord+" that may displace residents. If homes are left unusable, an emergency / temporary accommodation window opens. Verbatim headline; qualify against the source before outreach.";
     const ev=[(it.publisher||"news")+(it.pubDate?(" · "+it.pubDate.slice(0,10)):"")];
-    return acard({cls:"s3", title:it.title, level:"HINT", isNew:((f&&f.new)||[]).includes(it.id),
-      board:"fires", lead_id:it.id,
+    return acard({cls:cause==="fire"?"s1":"s3", title:it.title, level:"HINT", isNew:((f&&f.new)||[]).includes(it.id),
+      board:"fires", lead_id:it.id, badges:' '+causeBadge(cause),
       meta:esc(it.publisher||"news")+(it.pubDate?(" · "+esc(it.pubDate.slice(0,10))):""),
       why, size:"scale unknown until qualified", evidence:ev, terms:accomHits(it.title),
       url:it.link, urlLabel:"Read article ↗"});
   }).join("");
 }
 firesRender();
-// manual "Add incident" — logs a fire the team hears about (e.g. a client call)
+// manual "Add incident" — logs any displacement event the team hears about (e.g. a client call)
 (function(){
   const btn=document.getElementById("fire-i-add"); if(!btn) return;
   btn.addEventListener("click", async ()=>{
     const me=requireMe(); if(!me) return;
     const title=(document.getElementById("fire-i-title").value||"").trim();
     if(!title){document.getElementById("fire-i-title").focus();return;}
-    const body={title, location:title, households:(document.getElementById("fire-i-hh").value||"").trim(),
+    const causeEl=document.getElementById("fire-i-cause");
+    const body={title, location:title, cause:(causeEl&&causeEl.value)||"other",
+      households:(document.getElementById("fire-i-hh").value||"").trim(),
       source_url:(document.getElementById("fire-i-src").value||"").trim(),
       note:(document.getElementById("fire-i-note").value||"").trim(), by:me.name};
     try{
@@ -957,11 +964,12 @@ function collectSignals(){
       why:"Active "+(l.severity||"flood alert")+" — homes at risk may be evacuated; emergency accommodation window.",
       size:sizeEstimate({severity:sev}), value:null, meta:esc((l.severity||"")+" · "+(l.county||l.region||"")),
       evidence:[l.message], terms:accomHits(l.message), url:"https://check-for-flooding.service.gov.uk/", urlLabel:"Check for flooding ↗"});});
-  ((FIRES&&FIRES.items)||[]).forEach(it=>{const man=it.kind==="manual";
-    out.push({board:"Fires", title:it.title, level:man?"MOBILISATION":"HINT",
-      why:man?("Reported fire — residents displaced"+(it.households?(" ("+it.households+" households)"):"")+"; emergency accommodation needed now."):"News: a fire that may displace residents — emergency accommodation window if homes are unusable. Qualify.",
+  ((FIRES&&FIRES.items)||[]).forEach(it=>{const man=it.kind==="manual";const cz=it.cause||(man?"other":"fire");
+    const cw=cz==="fire"?"fire":cz==="structural"?"structural/safety fault":cz==="gas"?"gas incident":cz==="flood"?"flood":"incident";
+    out.push({board:"Emergency displacement", title:it.title, level:man?"MOBILISATION":"HINT",
+      why:man?("Reported "+cw+" — residents displaced"+(it.households?(" ("+it.households+" households)"):"")+"; emergency accommodation needed now."):("News: a "+cw+" that may displace residents — emergency accommodation window if homes are unusable. Qualify."),
       size:man?(it.households?("~"+it.households+" households (reported)"):"scale to confirm"):"scale unknown until qualified", value:null,
-      meta:esc(man?("reported by "+(it.added_by||"team")):(it.publisher||"news")),
+      meta:esc((man?("reported by "+(it.added_by||"team")):(it.publisher||"news"))+" · "+cw),
       evidence:[man?(it.note||""):((it.publisher||"news")+(it.pubDate?(" · "+it.pubDate.slice(0,10)):""))].filter(Boolean),
       terms:accomHits((it.title||"")+" "+(it.note||"")), url:(man?(it.source_url||"#"):it.link), urlLabel:man?"Open source ↗":"Read article ↗"});});
   ((TENDERS&&TENDERS.leads)||[]).forEach(l=>{const kws=(l.matched&&l.matched.keywords)||[];
@@ -1015,7 +1023,7 @@ function topSignalsRender(){
 topSignalsRender();
 
 // ===== Pipeline management tab =====
-const BOARD_LABELS={decant:"Decant housing",floods:"Floods",fires:"Fire",tenders:"Govt tenders",infra:"UK infra",prospects:"Prospect",hq:"London move",uk:"UK move"};
+const BOARD_LABELS={decant:"Decant housing",floods:"Floods",fires:"Emergency displacement",tenders:"Govt tenders",infra:"UK infra",prospects:"Prospect",hq:"London move",uk:"UK move"};
 // Enumerate every trackable lead across boards (ids match the backend board map).
 function enumerateLeads(){
   const out=[];

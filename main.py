@@ -181,7 +181,8 @@ def api_fire_add():
         return jsonify({"error": "a building/location or title is required"}), 400
     with store.context():
         item = crawler.add_manual_fire(title, location, b.get("households", ""),
-                                       b.get("note", ""), b.get("source_url", ""), b.get("by", ""))
+                                       b.get("note", ""), b.get("source_url", ""), b.get("by", ""),
+                                       b.get("cause", "other"))
     return jsonify({"ok": True, "item": item})
 
 

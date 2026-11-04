@@ -86,17 +86,19 @@ def _digest_items(data, alerts, floods, tenders, corp, fires=None):
             items.append({"board": bn + " news", "title": x["title"], "level": "HINT",
                           "size": "news lead", "url": x["link"]})
     fmap = by_id((fires or {}).get("items"))
+    _czl = {"fire": "Fire", "structural": "Structural", "gas": "Gas", "flood": "Flood", "other": "Incident"}
     for fid in (fires or {}).get("new", []):
         it = fmap.get(fid)
         if not it:
             continue
+        cz = _czl.get(it.get("cause") or ("other" if it.get("kind") == "manual" else "fire"), "Incident")
         if it.get("kind") == "manual":
-            items.append({"board": "Fire (reported)", "title": it.get("title", "fire incident"),
+            items.append({"board": cz + " (reported)", "title": it.get("title", "incident"),
                           "level": "MOBILISATION",
                           "size": ("~" + it["households"] + " households displaced") if it.get("households") else "scale to confirm",
                           "url": it.get("source_url") or CONFIG["DASHBOARD_URL"] or "#"})
         else:
-            items.append({"board": "Fire (news)", "title": it.get("title", "fire"), "level": "HINT",
+            items.append({"board": cz + " (news)", "title": it.get("title", "incident"), "level": "HINT",
                           "size": "scale unknown until qualified", "url": it.get("link", "#")})
     rank = {"EXPLICIT": 0, "MOBILISATION": 1, "HINT": 2}
     items.sort(key=lambda i: rank[i["level"]])
@@ -124,7 +126,7 @@ def build_html(data, alerts, floods, tenders, corp, fires=None):
         % (_lv_tag(i["level"]), _esc(i["title"][:110]), _esc(i["board"]), _esc(i["size"]), i["url"])
         for i in items[:25])
     tail = ('<h3 style="margin:22px 0 6px">Portfolio</h3>'
-            '<p style="font-size:14px;color:#333">%d tribunal cases tracked · %d floods · %d fire signals · '
+            '<p style="font-size:14px;color:#333">%d tribunal cases tracked · %d floods · %d displacement signals · '
             '%d accommodation tenders · %d infra wins · %d prospect matches</p></div>'
             % (data["case_count"], floods.get("count", 0), (fires or {}).get("count", 0),
                tenders["tenders"].get("count", 0),
