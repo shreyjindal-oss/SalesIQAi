@@ -871,7 +871,10 @@ def crawl_fires(run_ts):
         it["is_new"] = bool(prev_raw) and (it.get("added_at", "") > prev_ts)
     prev_news_ids = {it["id"] for it in prev.get("items", []) if it.get("kind") == "news"}
     news, seen = [], set()
-    for query, cause in _FIRE_QUERIES:
+    for _qi, (query, cause) in enumerate(_FIRE_QUERIES):
+        if _qi and CONFIG["GNEWS_API_KEY"]:
+            import time
+            time.sleep(1.5)  # GNews free plan: avoid per-second rate limit between the two queries
         for n in _fetch_news(query, False, CONFIG["GNEWS_API_KEY"]):
             nid = _fire_id(n.get("link"), n.get("title"))
             if nid in seen:
