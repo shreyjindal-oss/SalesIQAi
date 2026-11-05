@@ -165,6 +165,9 @@ check(allocations._signature({"id": "x", "is_new": True}) == allocations._signat
       "signature ignores volatile is_new flag")
 
 print("Fires")
+check(len(crawler.GNEWS_FIRE_QUERY) <= 200 and len(crawler.GNEWS_STRUCTURAL_QUERY) <= 200
+      and len(crawler.GNEWS_HQ_QUERY) <= 200 and len(crawler.GNEWS_UK_QUERY) <= 200,
+      "all GNews queries within the 200-char limit")
 _mem.pop("fires", None)
 fdoc = crawler.crawl_fires("T")   # no GNews key in tests → news empty, no crash
 check(fdoc["count"] == 0 and fdoc["items"] == [], "crawl_fires runs with no key (empty)")

@@ -846,17 +846,13 @@ def _crawl_moves(dataset, run_ts, query, exclude_london, projects):
 # evacuation of 250+ households). No real-time official feed exists, so the live
 # signal is a verbatim news-watch, each item tagged by cause, plus incidents the
 # team logs by hand when a client calls. The dataset key stays "fires".
-GNEWS_FIRE_QUERY = ('(fire OR blaze) (flats OR "tower block" OR "high-rise" OR "high rise" '
-                    'OR apartments OR "care home" OR "student accommodation" OR estate OR "block of flats") '
-                    '(evacuated OR evacuation OR displaced OR rehoused OR "made homeless" '
-                    'OR "unable to return" OR relocated OR "temporary accommodation")')
+# GNews caps the q string at 200 characters, so these are kept tight.
+GNEWS_FIRE_QUERY = ('fire (flats OR "tower block" OR apartments OR "block of flats") '
+                    '(evacuated OR displaced OR "made homeless" OR rehoused OR "temporary accommodation")')
 # Structural / building-safety evacuations that are NOT fires (same demand).
-GNEWS_STRUCTURAL_QUERY = ('(evacuated OR evacuation OR displaced OR "made homeless" OR rehoused '
-                          'OR "risk to life" OR "danger to life" OR "forced to leave") '
-                          '(structural OR unsafe OR crack OR cracks OR subsidence OR collapse '
-                          'OR "transfer slab" OR RAAC OR "dangerous building" OR "gas explosion" '
-                          'OR "prohibition order" OR demolition) '
-                          '(flats OR "tower block" OR apartments OR "block of flats" OR building OR estate)')
+GNEWS_STRUCTURAL_QUERY = ('(evacuated OR displaced OR "made homeless" OR "risk to life") '
+                          '(structural OR unsafe OR crack OR subsidence OR collapse OR RAAC) '
+                          '(flats OR "tower block" OR building OR estate)')
 # (query, cause) pairs the news-watch runs.
 _FIRE_QUERIES = [(GNEWS_FIRE_QUERY, "fire"), (GNEWS_STRUCTURAL_QUERY, "structural")]
 
