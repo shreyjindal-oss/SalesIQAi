@@ -83,6 +83,13 @@ accts = crawler.parse_roster_csv(csv_txt)
 check(len(accts) == 2, "CSV dedup + blank-account drop")
 check(accts[0]["domain"] == "balfourbeatty.com", "domain from Salesforce anchor")
 
+print("Buyer × roster matching")
+_bidx = crawler.build_roster_index([{"account": "London Borough of Camden", "owner": "Priya Shah"},
+                                    {"account": "Newham Council", "owner": "Tom Reed"}])
+_bm = crawler.buyer_match(_bidx, "London Borough of Camden")
+check(_bm and _bm["buyer_owner"] == "Priya Shah" and _bm["buyer_match_type"] == "exact", "buyer (council) matched to Salesforce owner")
+check(crawler.buyer_match(_bidx, "Some Random Ltd") is None, "non-roster buyer not matched")
+
 print("GNews parse")
 gj = '{"articles":[{"title":"Acme opens Manchester office","url":"https://bbc.co.uk/m","publishedAt":"2026-08-03T09:00:00Z","source":{"name":"BBC","url":"https://bbc.co.uk"}},{"title":"Foo relocates London HQ","url":"https://sky.com/l","publishedAt":"2026-08-02T09:00:00Z","source":{"name":"Sky"}}]}'
 allnews = crawler.parse_gnews(gj, False)

@@ -588,6 +588,18 @@ def match_roster(idx, supplier_name):
     return None
 
 
+def buyer_match(idx, buyer_name):
+    """Match the BUYER (council / housing association) against the Salesforce roster,
+    so a lead can be routed to that account's owner. Returns None if no match."""
+    if not idx:
+        return None
+    m = match_roster(idx, buyer_name)
+    if not m:
+        return None
+    return {"buyer_account": m["rec"].get("account"), "buyer_owner": m["rec"].get("owner"),
+            "buyer_domain": m["rec"].get("domain") or "", "buyer_match_type": m["match_type"]}
+
+
 def build_prospect_lead(rel, supplier_name, match, prev, run_ts):
     t = rel.get("tender") or {}
     buyer = _buyer(rel)
@@ -641,6 +653,12 @@ def crawl_tenders(run_ts):
                 if up:
                     uk_found[up["id"]] = up
                 if roster_idx:
+                    # route by BUYER: if the council / HA is a Salesforce account, tag the owner
+                    bm = buyer_match(roster_idx, _buyer(rel).get("name") or "")
+                    if bm:
+                        for _L in (lead, win, lp, up):
+                            if _L:
+                                _L.update(bm)
                     tag = rel.get("tag") or []
                     if "award" in tag or "contract" in tag:
                         suppliers = list(dict.fromkeys(p.get("name") for p in _parties(rel, "supplier") if p.get("name")))

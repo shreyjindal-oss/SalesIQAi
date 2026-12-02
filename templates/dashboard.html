@@ -691,6 +691,12 @@ function sizeEstimate(o){
   if(v<2.5e8) return "large project — est. ~100–400 people on site";
   return "major project — est. 400+ people on site";
 }
+// Salesforce account owner, when the buyer (council / HA) matches the roster
+function ownerTag(l){
+  if(!l||!l.buyer_owner) return "";
+  const verify=l.buyer_match_type==="partial"?' <span style="opacity:.8">· verify</span>':'';
+  return ' <span class="badge b-none" title="Buyer matched to a Salesforce account — route to this owner">🎯 '+esc(l.buyer_account||l.buyer_owner)+' · '+esc(l.buyer_owner)+verify+'</span>';
+}
 // shared expandable "accommodation angle + evidence" card
 function acard(o){
   return `<div class="fcard ${o.cls||'s2'}"><h4>${esc(o.title)} ${lvBadge(o.level)}${o.isNew?' <span class="badge b-new">NEW</span>':''}${o.badges||""}</h4>
@@ -834,7 +840,7 @@ function tendersRender(){
         (l.stage||"")+" · "+(l.buyer||"")+(l.locality?" · "+l.locality:"")+val+(l.deadline?" · closes "+l.deadline.slice(0,10):"")+(l.supplier?" · won by "+l.supplier:"")];
       if(l.matched&&l.matched.cpv&&l.matched.cpv.length) ev.push("CPV: "+l.matched.cpv.join("; "));
       return acard({cls:"s3", title:l.title, level:"EXPLICIT", isNew:(t.new||[]).includes(l.id),
-        board:"tenders", lead_id:l.id,
+        board:"tenders", lead_id:l.id, badges:ownerTag(l),
         meta:`<span class="fsev2">${esc(l.stage||"—")}</span> · <b>${esc(l.buyer||"—")}</b>${l.locality?" · "+esc(l.locality):""}${esc(val)}`,
         why, size:sizeEstimate({value:l.value_amount}), evidence:ev, terms:kws, url:l.url, urlLabel:"View notice ↗",
         extra:l.buyer_email?`<a class="btn s" href="mailto:${esc(l.buyer_email)}">✉ ${esc(l.buyer_email)}</a>`:""});
@@ -870,7 +876,7 @@ function infraRender(){
         "Buyer: "+(l.buyer||"—")+(l.locality?" ("+l.locality+")":""), "Won by: "+sup];
       if((l.cpv||[]).length) ev.push("CPV: "+l.cpv.join("; "));
       return acard({cls:"s2", title:l.title, level, isNew:(f.new||[]).includes(l.id),
-        board:"infra", lead_id:l.id,
+        board:"infra", lead_id:l.id, badges:ownerTag(l),
         meta:`<b>${esc(money(l.value_amount,l.value_currency))}</b> · ${esc(l.buyer||"—")} · awarded ${esc((l.date||"").slice(0,10))}`,
         why, size:sizeEstimate({value:l.value_amount}), evidence:ev, terms:hits, url:l.url, urlLabel:"View award ↗"});
     }).join("");
@@ -945,7 +951,7 @@ function renderMoves(f, p){
       const ev=[x.title, money(x.value_amount,x.value_currency)+" · awarded "+((x.date||"").slice(0,10)),
         "Buyer: "+(x.buyer||"—")+(x.locality?" ("+x.locality+")":""), "Won by: "+sup];
       return acard({cls:"s2", title:x.title, level, isNew:x.is_new,
-        board:p, lead_id:x.id,
+        board:p, lead_id:x.id, badges:ownerTag(x),
         meta:`<b>${esc(money(x.value_amount,x.value_currency))}</b> · ${esc(x.buyer||"—")} · awarded ${esc((x.date||"").slice(0,10))}`,
         why, size:sizeEstimate({value:x.value_amount}), evidence:ev, terms:hits, url:x.url, urlLabel:"View award ↗"});
     }).join(""):'<div class="soon">No public-project awards (≥ £1m) with an accommodation angle in the current window.</div>';
