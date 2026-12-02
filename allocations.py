@@ -13,6 +13,7 @@ underlying data changes on a later crawl.
 """
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 
 import requests
@@ -36,6 +37,13 @@ _BOARDS = {
     "prospects": ("prospects", "leads", "id"),
     "hq": ("hq", "projects", "id"),
     "uk": ("ukmoves", "projects", "id"),
+    "sponsors": ("sponsors", "items", "id"),
+    "regen": ("regen", "items", "id"),
+    "nsip": ("nsip", "items", "id"),
+    "weather": ("weather", "items", "id"),
+    "events": ("events", "items", "id"),
+    "acctnews": ("acctnews", "items", "id"),
+    "chmoves": ("chmoves", "items", "id"),
 }
 _VOLATILE = {"is_new", "last_changed", "first_seen", "changed_fields", "generated_at"}
 
@@ -92,9 +100,12 @@ def _find_lead(board, lead_id):
         return None
     dataset, list_key, id_field = spec
     doc = store.get_json(dataset) or {}
-    for lead in doc.get(list_key, []):
-        if str(lead.get(id_field)) == str(lead_id):
-            return lead
+    # London / UK boards also carry assignable news items next to the projects
+    lists = [list_key] + (["news"] if board in ("hq", "uk") else [])
+    for lk in lists:
+        for lead in doc.get(lk, []):
+            if str(lead.get(id_field)) == str(lead_id):
+                return lead
     return None
 
 
@@ -128,7 +139,7 @@ def _get_or_create(allocs, board, lead_id, title):
 def allocate(board, lead_id, title, name, email, by=""):
     allocs = get_allocations()
     rec = _get_or_create(allocs, board, lead_id, title)
-    rec.update(name=name or "", email=email or "", allocated_at=_now(), updated=_now())
+    rec.update(name=name or "", email=email or "", allocated_at=_now(), updated=_now(), auto=False)
     rec["signature"] = _signature(_find_lead(board, lead_id))
     rec["last_notified"] = ""
     if rec.get("stage") in (None, "", "New"):
@@ -143,6 +154,144 @@ def allocate(board, lead_id, title, name, email, by=""):
         except Exception:
             pass
     return rec
+
+
+# ---- auto-assign account leads to the account owner ---------------------------
+# A new lead about one of your Salesforce accounts (a contract win, account news, a
+# visa-sponsor licence, a tender from a council that's an account, an estate whose
+# landlord is an account) goes to that account's owner, and each owner gets one email
+# per crawl. Leads someone already assigned are left alone, and each lead is
+# auto-assigned at most once, so unassigning one sticks.
+def _amount(v):
+    return "£{:,.0f}".format(v) if isinstance(v, (int, float)) and v else ""
+
+
+OWNER_BOARDS = [
+    # board, dataset, list key, owner fn, partial-match fn, title fn, detail fn
+    ("prospects", "prospects", "leads", lambda l: l.get("owner"), lambda l: l.get("match_type") == "partial",
+     lambda l: "%s won %s" % (l.get("account"), l.get("contract_title") or "a public contract"),
+     lambda l: ", ".join(x for x in ("buyer " + l["buyer"] if l.get("buyer") else "", _amount(l.get("value_amount"))) if x)),
+    ("tenders", "tenders", "leads", lambda l: l.get("buyer_owner"), lambda l: l.get("buyer_match_type") == "partial",
+     lambda l: l.get("title") or "",
+     lambda l: ", ".join(x for x in (l.get("buyer"), l.get("stage"), "closes " + str(l["deadline"])[:10] if l.get("deadline") else "") if x)),
+    ("acctnews", "acctnews", "items", lambda l: l.get("owner"), lambda l: False,
+     lambda l: l.get("title") or "", lambda l: ", ".join(x for x in (l.get("account"), l.get("publisher")) if x)),
+    ("sponsors", "sponsors", "items", lambda l: l.get("owner"), lambda l: l.get("match_type") == "partial",
+     lambda l: "%s is now a licensed visa sponsor" % l.get("org"),
+     lambda l: ", ".join(x for x in (l.get("town"), ", ".join(l.get("routes") or [])) if x)),
+    ("regen", "regen", "items", lambda l: l.get("buyer_owner"), lambda l: l.get("buyer_match_type") == "partial",
+     lambda l: "%s estate regeneration" % l.get("estate"),
+     lambda l: ", ".join(x for x in (l.get("landlord"), "residents voted yes " + l["ballot_closed"] if l.get("ballot_closed") else "") if x)),
+    ("chmoves", "chmoves", "items", lambda l: l.get("owner"), lambda l: False,
+     lambda l: "%s moved its registered office" % l.get("account"), lambda l: l.get("new_address") or ""),
+]
+AUTO_SEEN_MAX = 8000
+AUTO_KEEP_DAYS = 60
+
+
+def _norm_person(s):
+    return " ".join(re.sub(r"[^a-z\s'-]", " ", str(s or "").lower()).split())
+
+
+def person_for(owner, people):
+    """Salesforce owner name -> salesperson: exact name, else a unique first + last name match."""
+    n = _norm_person(owner)
+    if not n:
+        return None
+    exact = [p for p in people if _norm_person(p.get("name")) == n]
+    if len(exact) == 1:
+        return exact[0]
+    parts = n.split()
+    if len(parts) < 2:
+        return None
+    fl = [p for p in people if len(_norm_person(p.get("name")).split()) > 1
+          and _norm_person(p.get("name")).split()[0] == parts[0] and _norm_person(p.get("name")).split()[-1] == parts[-1]]
+    return fl[0] if len(fl) == 1 else None
+
+
+def _worked(rec):
+    rec = rec or {}
+    return not (rec.get("auto") and rec.get("stage") in (None, "", "New", "Assigned") and not rec.get("followups"))
+
+
+def auto_assign(run_ts, backfill=False, dry=False):
+    from config import CONFIG
+    if str(CONFIG.get("AUTO_ASSIGN", "on")).lower() == "off":
+        return {"off": True, "assigned": 0}
+    people = get_salespersons()
+    if not people:
+        return {"error": "salesperson list unavailable, nothing assigned", "assigned": 0}
+    allocs = get_allocations()
+    seen_list = list((store.get_json("autoassign_seen") or {}).get("keys") or [])
+    seen = set(seen_list)
+    by_person, unmatched = {}, {}
+    assigned = already = 0
+    for board, dataset, list_key, owner_f, partial_f, title_f, detail_f in OWNER_BOARDS:
+        doc = store.get_json(dataset) or {}
+        new_ids = set(doc.get("new") or [])
+        for lead in doc.get(list_key) or []:
+            owner, lid = owner_f(lead), lead.get("id")
+            if not owner or lid is None or (not backfill and lid not in new_ids):
+                continue
+            key = "%s::%s" % (board, lid)
+            if key in seen:
+                continue
+            if (allocs.get(key) or {}).get("email"):
+                already += 1
+                seen.add(key)
+                seen_list.append(key)
+                continue
+            p = person_for(owner, people)
+            if not p or not p.get("email"):
+                unmatched[owner] = unmatched.get(owner, 0) + 1
+                continue
+            title = title_f(lead)
+            if not dry:
+                rec = _get_or_create(allocs, board, lid, title)
+                rec.update(name=p["name"], email=p["email"], allocated_at=run_ts, updated=run_ts, auto=True,
+                           signature=_signature(lead), last_notified="")
+                if rec.get("stage") in (None, "", "New"):
+                    rec.update(stage="Assigned", stage_by="Auto-assign (account owner)", stage_at=run_ts)
+                seen.add(key)
+                seen_list.append(key)
+            assigned += 1
+            by_person.setdefault(p["email"], {"person": p, "leads": []})["leads"].append(
+                {"board": board, "id": lid, "title": title, "detail": detail_f(lead), "partial": bool(partial_f(lead))})
+    # untouched auto-assignments expire, so the workflow store stays bounded
+    expired = 0
+    now = datetime.fromisoformat(run_ts.replace("Z", "+00:00"))
+    for k in list(allocs):
+        r = allocs[k]
+        if r.get("auto") and not _worked(r):
+            try:
+                t = datetime.fromisoformat(str(r.get("allocated_at") or r.get("updated")).replace("Z", "+00:00"))
+            except (ValueError, TypeError):
+                continue
+            if (now - t).days > AUTO_KEEP_DAYS:
+                del allocs[k]
+                expired += 1
+    summary = {"run": run_ts, "backfill": backfill, "dry": dry, "assigned": assigned, "already_owned": already,
+               "expired": expired, "unmatched": [{"owner": o, "count": c} for o, c in unmatched.items()],
+               "people": [{"name": g["person"]["name"], "email": g["person"]["email"], "count": len(g["leads"])}
+                          for g in by_person.values()]}
+    if dry:
+        summary["preview"] = [{"name": g["person"]["name"], "leads": [l["title"] for l in g["leads"][:50]]}
+                              for g in by_person.values()]
+        return summary
+    if assigned or expired:
+        store.put_json("allocations", allocs)
+    store.put_json("autoassign_seen", {"keys": seen_list[-AUTO_SEEN_MAX:]})
+    import emailer
+    max_emails = int(CONFIG.get("AUTO_ASSIGN_EMAIL_MAX") or 20)
+    for i, g in enumerate(by_person.values()):
+        row = next(r for r in summary["people"] if r["email"] == g["person"]["email"])
+        row["email_status"] = ("not sent: email limit for one run reached" if i >= max_emails
+                               else emailer.send_auto_assignment(g["person"], g["leads"], backfill))
+    # the day's runs, for the morning digest (the main job sends it after the signals job)
+    log = store.get_json("autoassign") or {}
+    runs = (log.get("runs") or []) if log.get("day") == run_ts[:10] else []
+    store.put_json("autoassign", {"day": run_ts[:10], "runs": (runs + [summary])[-10:]})
+    return summary
 
 
 def unallocate(board, lead_id):

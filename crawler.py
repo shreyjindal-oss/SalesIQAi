@@ -355,7 +355,11 @@ class _neg_str:
 # FIND A TENDER — housing tenders, infra wins, London/UK projects, prospects
 # ============================================================================
 FTS_API = "https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages?limit=100"
-TENDER_MAX_PAGES = 6
+# Each crawl reads EVERY notice updated since the previous crawl (a date window),
+# not just the newest 600, so busy days are no longer cut off. A window that
+# needs more pages than one crawl allows is resumed on the next crawl.
+TENDER_MAX_PAGES = 60
+TENDER_PAGE_GAP = 10   # seconds; FTS rate-limits bursts (~12 requests / 2 min)
 TENDER_TERMS = [
     "temporary accommodation", "emergency accommodation", "bridging accommodation",
     "interim accommodation", "alternative accommodation", "short-term accommodation",
@@ -363,14 +367,82 @@ TENDER_TERMS = [
     "serviced accommodation", "service family accommodation", "service families accommodation",
     "dispersal accommodation", "asylum accommodation", "asylum seeker accommodation",
     "homelessness", "homeless households", "decant", "nightly paid", "bed and breakfast",
+    # staff / relocation / workforce housing that NHS trusts, universities, MoD and contractors buy
+    "staff accommodation", "key worker accommodation", "keyworker accommodation", "hotel accommodation",
+    "relocation services", "relocation support", "student accommodation", "contractor accommodation",
+    "workforce accommodation", "worker accommodation", "temporary housing", "short stay accommodation",
+    "corporate accommodation", "aparthotel", "estate regeneration",
 ]
 TENDER_RE = re.compile("(" + "|".join(r"\s+".join(re.escape(w) for w in t.split()) for t in TENDER_TERMS) + ")", re.I)
-TENDER_CPV = ["55000000", "55100000", "55110000", "55250000", "55270000", "70000000",
-              "70200000", "70300000", "70310000", "98000000", "98340000", "45211000", "45211100"]
+# CPV codes that on their own mean "accommodation is being bought". Generic codes
+# (70000000 real estate, 98000000 community services, 45211000 housing construction)
+# were removed: alone they let hundreds of non-accommodation notices onto the board.
+# A notice with one of those codes still qualifies if its text names accommodation.
+TENDER_CPV = ["55000000", "55100000", "55110000", "55250000", "55270000", "98340000", "98341000"]
+_STRONG_CPV = tuple(c[:6] for c in TENDER_CPV)
+_STATUS_STAGE = {
+    "planning": "Preliminary / market engagement", "planned": "Preliminary / market engagement",
+    "active": "Open tender", "tender": "Open tender",
+    "complete": "Awarded", "award": "Awarded", "contract": "Awarded",
+    "cancelled": "Cancelled", "unsuccessful": "Cancelled", "withdrawn": "Cancelled",
+}
+_KNOWN_STAGES = {"Preliminary / market engagement", "Open tender", "Closed", "Awarded", "Cancelled"}
+# Boards keep a rolling window instead of growing forever: leads not seen in the
+# latest scan are carried forward only while recent, still open, or being worked.
+KEEP_DAYS = 60
+NEWS_KEEP_DAYS = 21
+
+
+def normalize_tender_stage(lead, now_iso):
+    """Map raw OCDS statuses to the dashboard's stages; close open tenders past deadline."""
+    st = lead.get("stage") or ""
+    if st not in _KNOWN_STAGES:
+        st = _STATUS_STAGE.get(str(st or lead.get("status") or "").lower(), "Other")
+    today = str(now_iso or "")[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", str(now_iso or "")) else ""
+    if st == "Open tender" and today and lead.get("deadline") and str(lead["deadline"])[:10] < today:
+        st = "Closed"
+    return st
+
+
+def is_tender_relevant(lead):
+    m = lead.get("matched") or {}
+    return bool(m.get("keywords")) or any(str(c).startswith(_STRONG_CPV) for c in (m.get("cpv") or []))
+
+
+def within_days(date_str, days, now_iso):
+    try:
+        t = datetime.fromisoformat(str(date_str).replace("Z", "+00:00"))
+        now = datetime.fromisoformat(str(now_iso).replace("Z", "+00:00"))
+    except (ValueError, TypeError):
+        return False
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    return (now - t) <= timedelta(days=days)
+
+
+def _worked(rec):
+    """A lead counts as being worked once a person has touched it. Leads that were
+    auto-assigned and not moved on yet don't stop old leads ageing out."""
+    rec = rec or {}
+    return not (rec.get("auto") and rec.get("stage") in (None, "", "New", "Assigned") and not rec.get("followups"))
+
+
+def _tracked_keys():
+    """Leads someone is working (assigned / staged / follow-ups) are never pruned."""
+    try:
+        allocs = store.get_json("allocations", {}) or {}
+        return {k for k, r in allocs.items() if _worked(r)}
+    except Exception:  # noqa: BLE001
+        return set()
 INFRA_MIN_VALUE = 10_000_000
 INFRA_CPV = ["45", "71", "342", "345", "44", "76"]
 LONDON_MIN_VALUE = 1_000_000
 LONDON_RE = re.compile(r"\blondon\b", re.I)
+
+
+_TENDER_SLEEP = True   # tests switch this off
 
 
 def _parties(rel, role):
@@ -424,8 +496,7 @@ def build_tender_lead(rel, prev, run_ts):
     elif "planning" in tag:
         stage = "Preliminary / market engagement"
     else:
-        stage = {"planning": "Preliminary / market engagement", "tender": "Open tender",
-                 "award": "Awarded", "contract": "Awarded"}.get(t.get("status"), t.get("status") or "")
+        stage = _STATUS_STAGE.get(str(t.get("status") or "").lower(), "Other")
     val = t.get("value") or ((rel.get("contracts") or [{}])[0].get("value")) or {}
     amount = val.get("amount") if val.get("amount") is not None else val.get("amountGross")
     items0 = (t.get("items") or [{}])[0]
@@ -438,11 +509,13 @@ def build_tender_lead(rel, prev, run_ts):
         "buyer_email": (buyer.get("contactPoint") or {}).get("email") or "",
         "locality": (buyer.get("address") or {}).get("locality") or "",
         "region": da.get("region") or (buyer.get("address") or {}).get("region") or "",
-        "stage": stage, "status": t.get("status") or "",
+        "stage": normalize_tender_stage({"stage": stage, "status": t.get("status"),
+                                         "deadline": (t.get("tenderPeriod") or {}).get("endDate") or ""}, run_ts),
+        "status": t.get("status") or "",
         "supplier": sup[0].get("name") if sup else "",
         "value_amount": amount, "value_currency": val.get("currency") or "GBP",
         "deadline": ((t.get("tenderPeriod") or {}).get("endDate") or ""),
-        "published": rel.get("date") or "", "cpv": cpv,
+        "published": rel.get("date") or "",
         "matched": {"keywords": kw, "cpv": [(c.get("id") or "") + " " + (c.get("description") or "") for c in cpv_hit]},
         "url": _notice_url(rel), "source": "Find a Tender (FTS)",
         "first_seen": (prev or {}).get("first_seen") or run_ts,
@@ -485,7 +558,7 @@ def build_infra_win(rel, prev, run_ts):
     if amount is None or amount < INFRA_MIN_VALUE:
         return None
     return {
-        "id": rel.get("id") or rel.get("ocid"), "title": clean(t.get("title") or "(untitled award)"),
+        "id": rel.get("id") or rel.get("ocid"), "ocid": rel.get("ocid") or "", "title": clean(t.get("title") or "(untitled award)"),
         "buyer": buyer.get("name") or "", "suppliers": suppliers,
         "region": (buyer.get("address") or {}).get("region") or "",
         "locality": (buyer.get("address") or {}).get("locality") or "",
@@ -531,7 +604,7 @@ def _build_area_project(rel, prev, run_ts, want_london):
     if amount is None or amount < LONDON_MIN_VALUE:
         return None
     return {
-        "id": rel.get("id") or rel.get("ocid"), "title": clean(t.get("title") or "(untitled award)"),
+        "id": rel.get("id") or rel.get("ocid"), "ocid": rel.get("ocid") or "", "title": clean(t.get("title") or "(untitled award)"),
         "buyer": buyer.get("name") or "", "suppliers": suppliers,
         "locality": (buyer.get("address") or {}).get("locality") or "",
         "region": (buyer.get("address") or {}).get("region") or "",
@@ -559,32 +632,67 @@ def normalize_company(name):
     return re.sub(r"\s+", " ", s).strip()
 
 
+def match_key(name):
+    """Normalized name with possessives dropped and initials joined
+    ("Bowmer & Kirkland's" -> "bowmer kirkland", "L&Q Housing Trust" -> "lq housing trust")."""
+    toks = normalize_company(re.sub(r"['\u2019]s\b", "", str(name or ""), flags=re.I)).split()
+    out, initials = [], False
+    for t in toks:
+        if len(t) == 1 and initials:
+            out[-1] += t
+        else:
+            out.append(t)
+        initials = len(t) == 1
+    return " ".join(out)
+
+
+# Words meaning the supplier is a different entity that merely shares the name
+# (a charity, foundation, school, "First Port FOR Social Entrepreneurs"...).
+_OTHER_ENTITY_RE = re.compile(r"\b(for|foundation|charity|charitable|trust|community|association|associations|"
+                              r"society|school|academy|college|university|church|club|fc)\b")
+
+
 def build_roster_index(roster):
     exact, by_token = {}, []
     for r in roster or []:
-        norm = normalize_company(r.get("account"))
-        if not norm:
-            continue
-        if norm not in exact:
-            exact[norm] = r
-        tokens = [t for t in norm.split(" ") if len(t) >= 4]
-        if len(tokens) >= 2:
-            by_token.append({"norm": norm, "tokens": set(tokens), "rec": r})
+        # "Diversity Travel / DGI Travel" is two names for one account
+        for alias in re.split(r"\s+/\s+", str(r.get("account") or "")):
+            key = match_key(alias)
+            if not key:
+                continue
+            exact.setdefault(key, r)
+            tokens = key.split(" ")
+            if len(tokens) >= 2 and sum(1 for t in tokens if len(t) >= 4) >= 2:
+                by_token.append({"key": key, "tokens": tokens, "rec": r})
+    by_token.sort(key=lambda c: -len(c["tokens"]))   # most specific account first
     return {"exact": exact, "by_token": by_token}
 
 
 def match_roster(idx, supplier_name):
-    norm = normalize_company(supplier_name)
-    if not norm:
+    """exact   — same name once legal suffixes are stripped
+    partial — the supplier name STARTS WITH the full account name and the remainder
+              doesn't signal a different entity. Scattered-word matches
+              ("London Autism Clinic" -> "The London Clinic") are rejected."""
+    parts = re.split(r"\b(?:t/a|trading as)\b", str(supplier_name or ""), flags=re.I)
+    if len(parts) > 1:   # "GP Homecare Ltd t/a Radis Community Care" — try the trading name too
+        for part in reversed(parts):
+            m = match_roster(idx, part)
+            if m:
+                return m
         return None
-    if norm in idx["exact"]:
-        return {"rec": idx["exact"][norm], "match_type": "exact"}
-    sup_tokens = {t for t in norm.split(" ") if len(t) >= 4}
-    if len(sup_tokens) < 2:
+    key = match_key(supplier_name)
+    if not key:
         return None
+    if key in idx["exact"]:
+        return {"rec": idx["exact"][key], "match_type": "exact"}
+    sup = key.split(" ")
     for cand in idx["by_token"]:
-        if cand["tokens"].issubset(sup_tokens):
-            return {"rec": cand["rec"], "match_type": "partial"}
+        n = len(cand["tokens"])
+        if n >= len(sup) or sup[:n] != cand["tokens"]:
+            continue
+        if _OTHER_ENTITY_RE.search(" ".join(sup[n:])):
+            continue
+        return {"rec": cand["rec"], "match_type": "partial"}
     return None
 
 
@@ -607,7 +715,7 @@ def build_prospect_lead(rel, supplier_name, match, prev, run_ts):
     amount = val.get("amount") if val.get("amount") is not None else val.get("amountGross")
     cat = t.get("mainProcurementCategory") or ((rel.get("awards") or [{}])[0].get("mainProcurementCategory")) or ""
     return {
-        "id": (rel.get("id") or rel.get("ocid") or "") + "::" + normalize_company(supplier_name),
+        "id": (rel.get("id") or rel.get("ocid") or "") + "::" + normalize_company(supplier_name), "ocid": rel.get("ocid") or "",
         "account": match["rec"].get("account"), "owner": match["rec"].get("owner"),
         "domain": match["rec"].get("domain") or "",
         "matched_supplier": supplier_name, "match_type": match["match_type"],
@@ -621,6 +729,110 @@ def build_prospect_lead(rel, supplier_name, match, prev, run_ts):
     }
 
 
+# ---- one lead per procurement -------------------------------------------------
+# Find a Tender publishes every notice of a procurement (market engagement, tender,
+# corrections, award) as its own release under one OCID, and buyers sometimes
+# republish under a new OCID with the same title. Leads that share an OCID, or the
+# same title and buyer, are merged: the latest notice's details, under the id someone
+# is already working (so assignments stay attached), first seen = the earliest, "new"
+# only if none of them was seen before, with links to every notice.
+_TSTAGE_RANK = {"Cancelled": 0, "Preliminary / market engagement": 1, "Open tender": 2, "Closed": 3, "Awarded": 4}
+
+
+def title_key(s):
+    s = unicodedata.normalize("NFKD", str(s or "")).lower()
+    s = re.sub(r"[‘’'`]", "", s)
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def _ts(s):
+    try:
+        t = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+        return (t if t.tzinfo else t.replace(tzinfo=timezone.utc)).timestamp()
+    except (TypeError, ValueError):
+        return 0
+
+
+def dedupe_leads(leads, board, keys, date_of=lambda l: l.get("date"), tracked=frozenset()):
+    """Return (merged leads, number merged away)."""
+    parent = list(range(len(leads)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    first = {}
+    for i, l in enumerate(leads):
+        for k in keys(l):
+            if not k:
+                continue
+            if k in first:
+                parent[find(i)] = find(first[k])
+            else:
+                first[k] = i
+    groups = {}
+    for i, l in enumerate(leads):
+        groups.setdefault(find(i), []).append(l)
+    out, merged = [], 0
+    for g in groups.values():
+        if len(g) == 1:
+            out.append(g[0])
+            continue
+        merged += len(g) - 1
+        by_latest = sorted(g, key=lambda l: (_ts(date_of(l)), _TSTAGE_RANK.get(l.get("stage"), 0)), reverse=True)
+        best = by_latest[0]
+        worked = next((l for l in g if "%s::%s" % (board, l.get("id")) in tracked), None)
+        notices = []
+        for l in by_latest:
+            for n in l.get("notices") or [{"id": l.get("id"), "url": l.get("url"), "date": date_of(l), "stage": l.get("stage")}]:
+                if n.get("id") and not any(x["id"] == n["id"] for x in notices):
+                    notices.append(n)
+        firsts = sorted(x for x in (l.get("first_seen") for l in g) if x)
+        out.append({**best, "id": (worked or best)["id"], "first_seen": firsts[0] if firsts else best.get("first_seen"),
+                    "is_new": all(l.get("is_new") for l in g), "notices": notices[:12]})
+    return out, merged
+
+
+def _project_keys(l):
+    t = title_key(l.get("title"))
+    return [l.get("ocid") and "o:" + l["ocid"], t and "t:%s|%s" % (t, title_key(l.get("buyer")))]
+
+
+# ---- account wins worth a call -----------------------------------------------
+# Keep award wins that put a team on the ground: works contracts, on-site services and
+# large delivery contracts. Supply (goods) contracts, legal / insurance / software /
+# advisory work and small awards rarely need accommodation.
+_OPP_DESK_RE = re.compile(r"\b(legal|solicitors?|law|counsel|insurance|insurer|brokers?|brokerage|licen[cs]es?|licensing|"
+                          r"software|saas|subscriptions?|renewals?|online|pharmaceuticals?|medicines?|drugs?|audit|"
+                          r"actuarial|translation|recruitment|advisory|advice)\b", re.I)
+_OPP_ONSITE_RE = re.compile(r"\b(construct\w*|works|build\w*|refurb\w*|maintenance|repairs?|install\w*|engineering|"
+                            r"project management|programme management|sites?|facilities|cleaning|security|catering|"
+                            r"mobilis\w*|deployment|roll-?out|implementation|delivery partner|field|inspections?|"
+                            r"decarboni[sz]\w*|retrofit|demolition|civils?|highways?|rail\w*|tunnel|bridges?|utilit\w*|"
+                            r"energy|substation|transmission|housing|homes|estates?)\b", re.I)
+
+
+def account_win_opportunity(l):
+    title = l.get("contract_title") or ""
+    v = l.get("value_amount")
+    v = float(v) if v is not None else None
+    cat = str(l.get("category") or "services").lower()
+    money = ""
+    if v:
+        money = "£%sm" % (("%.0f" if v >= 1e7 else "%.1f") % (v / 1e6)) if v >= 1e6 else "£%dk" % round(v / 1e3)
+    if cat == "works":
+        return "Works contract%s: site teams" % (" (%s)" % money if money else "")
+    if cat == "goods" or _OPP_DESK_RE.search(title):
+        return None
+    m = _OPP_ONSITE_RE.search(title)
+    if m and (v is None or v >= 250000):
+        return "On-site delivery (%s)%s" % (m.group(0).lower(), ", " + money if money else "")
+    if v is not None and v >= 5e6:
+        return "%s delivery contract: likely a team" % money
+    return None
+
+
 def crawl_tenders(run_ts):
     prev_data = store.get_json("tenders")
     prev_map = {l["id"]: l for l in (prev_data or {}).get("leads", [])}
@@ -632,9 +844,26 @@ def crawl_tenders(run_ts):
     prev_prosp_map = {l["id"]: l for l in (prev_prosp or {}).get("leads", [])}
 
     found, infra_found, london_found, uk_found, prosp_found = {}, {}, {}, {}, {}
-    url, pages, error = FTS_API, 0, None
+    state = store.get_json("fts_state") or {}
+
+    def _fts_ts(iso):
+        return str(iso).replace("Z", "")[:19]
+    window_to = state["window_to"] if state.get("resume_url") else _fts_ts(run_ts)
+    if state.get("resume_url"):
+        window_from = state["window_from"]
+    else:
+        try:
+            start = datetime.fromisoformat(run_ts.replace("Z", "+00:00")) - timedelta(days=3)
+        except ValueError:
+            start = datetime.now(timezone.utc) - timedelta(days=3)
+        window_from = state.get("last_updated_to") or start.strftime("%Y-%m-%dT%H:%M:%S")
+    url = state.get("resume_url") or (FTS_API + "&updatedFrom=" + window_from + "&updatedTo=" + window_to)
+    pages, error = 0, None
     try:
         while url and pages < TENDER_MAX_PAGES:
+            if pages and _TENDER_SLEEP:
+                import time
+                time.sleep(TENDER_PAGE_GAP)
             res = _get(url)
             if not res.ok:
                 raise RuntimeError("FTS API HTTP %s" % res.status_code)
@@ -673,18 +902,54 @@ def crawl_tenders(run_ts):
             pages += 1
     except Exception as e:
         error = str(e)
+    complete = not url and not error
+    store.put_json("fts_state", {"last_updated_to": window_to, "last_run": run_ts, "pages": pages} if complete else
+                   {"last_updated_to": state.get("last_updated_to") or window_from, "window_from": window_from,
+                    "window_to": window_to, "resume_url": url or state.get("resume_url"), "last_run": run_ts,
+                    "pages": pages, "error": error})
 
+    # Carry forward leads not in today's scan only while they still matter (recent,
+    # still open, or being worked). Previously every lead ever seen was kept.
+    tracked = _tracked_keys()
+    pruned = 0
     for pid, prev in prev_map.items():
-        found.setdefault(pid, {**prev, "is_new": False, "changed_fields": []})
+        if pid in found:
+            continue
+        lead = {**prev, "is_new": False, "changed_fields": []}
+        lead.pop("cpv", None)
+        lead["stage"] = normalize_tender_stage(lead, run_ts)
+        keep = ("tenders::" + str(pid)) in tracked or (is_tender_relevant(lead) and (
+            lead["stage"] == "Open tender" or within_days(lead.get("published") or lead.get("first_seen"), KEEP_DAYS, run_ts)))
+        if keep:
+            found[pid] = lead
+        else:
+            pruned += 1
     for pid, prev in prev_infra_map.items():
-        infra_found.setdefault(pid, {**prev, "is_new": False})
+        if pid in infra_found:
+            continue
+        if ("infra::" + str(pid)) in tracked or within_days(prev.get("date") or prev.get("first_seen"), KEEP_DAYS, run_ts):
+            infra_found[pid] = {**prev, "is_new": False}
+        else:
+            pruned += 1
     for pid, prev in prev_prosp_map.items():
-        prosp_found.setdefault(pid, {**prev, "is_new": False})
+        if pid in prosp_found:
+            continue
+        m = match_roster(roster_idx, prev.get("matched_supplier")) if roster_idx else None
+        still = (not roster_idx) or (m and m["rec"].get("account") == prev.get("account"))
+        if ("prospects::" + str(pid)) in tracked or (still and within_days(prev.get("date") or prev.get("first_seen"), KEEP_DAYS, run_ts)):
+            prosp_found[pid] = {**prev, "is_new": False, **({"match_type": m["match_type"]} if m else {})}
+        else:
+            pruned += 1
+    for lead in found.values():
+        lead["stage"] = normalize_tender_stage(lead, run_ts)
 
-    leads = sorted(found.values(), key=lambda l: _neg_str(l.get("published") or ""))
+    leads, merged = dedupe_leads(list(found.values()), "tenders", _project_keys,
+                                 lambda l: l.get("published") or l.get("first_seen"), tracked)
+    leads = sorted(leads, key=lambda l: _neg_str(l.get("published") or ""))
     out = {
         "generated_at": run_ts, "source": "https://www.find-tender.service.gov.uk/", "api": FTS_API,
-        "count": len(leads), "pages_scanned": pages,
+        "count": len(leads), "pages_scanned": pages, "pruned": pruned, "merged_duplicates": merged,
+        "window": {"from": window_from, "to": window_to, "complete": complete},
         "open": sum(1 for l in leads if l.get("stage") == "Open tender"),
         "awarded": sum(1 for l in leads if l.get("stage") == "Awarded"),
         "new": [l["id"] for l in leads if l.get("is_new")] if prev_data else [],
@@ -692,25 +957,45 @@ def crawl_tenders(run_ts):
     }
     store.put_json("tenders", out)
 
-    infra_leads = sorted(infra_found.values(), key=lambda l: _neg_str(l.get("date") or ""))
+    infra_leads = sorted(dedupe_leads(list(infra_found.values()), "infra", _project_keys, tracked=tracked)[0],
+                         key=lambda l: _neg_str(l.get("date") or ""))
     infra_out = {"generated_at": run_ts, "source": "https://www.find-tender.service.gov.uk/",
                  "count": len(infra_leads),
                  "new": [l["id"] for l in infra_leads if l.get("is_new")] if prev_infra else [],
                  "leads": infra_leads}
     store.put_json("corp_infra", infra_out)
 
-    prosp_leads = sorted(prosp_found.values(), key=lambda l: _neg_str(l.get("date") or ""))
+    deduped, prosp_merged = dedupe_leads(
+        list(prosp_found.values()), "prospects",
+        lambda l: [l.get("ocid") and "o:%s|%s" % (l["ocid"], l.get("account")),
+                   title_key(l.get("contract_title")) and "t:%s|%s|%s" % (title_key(l.get("contract_title")),
+                                                                          title_key(l.get("buyer")), l.get("account"))],
+        tracked=tracked)
+    # only account wins with a real accommodation angle (or ones someone is already working)
+    prosp_leads, not_opportunity = [], 0
+    for l in deduped:
+        why = account_win_opportunity(l)
+        if why:
+            l["opportunity"] = why
+        elif ("prospects::%s" % l["id"]) not in tracked:
+            not_opportunity += 1
+            continue
+        prosp_leads.append(l)
+    prosp_leads.sort(key=lambda l: _neg_str(l.get("date") or ""))
     by_owner = {}
     for l in prosp_leads:
         by_owner[l.get("owner")] = by_owner.get(l.get("owner"), 0) + 1
     prosp_out = {"generated_at": run_ts, "source": "https://www.find-tender.service.gov.uk/",
                  "roster_size": len(roster_idx["exact"]) if roster_idx else 0, "count": len(prosp_leads),
+                 "merged_duplicates": prosp_merged, "not_opportunity": not_opportunity,
                  "new": [l["id"] for l in prosp_leads if l.get("is_new")] if prev_prosp else [],
                  "by_owner": by_owner, "leads": prosp_leads}
     store.put_json("prospects", prosp_out)
 
-    london = sorted(london_found.values(), key=lambda l: _neg_str(l.get("date") or ""))
-    uk = sorted(uk_found.values(), key=lambda l: _neg_str(l.get("date") or ""))[:100]
+    london = sorted(dedupe_leads(list(london_found.values()), "hq", _project_keys, tracked=tracked)[0],
+                    key=lambda l: _neg_str(l.get("date") or ""))
+    uk = sorted(dedupe_leads(list(uk_found.values()), "uk", _project_keys, tracked=tracked)[0],
+                key=lambda l: _neg_str(l.get("date") or ""))[:100]
     return {"tenders": out, "infra": infra_out, "prospects": prosp_out, "london": london, "uk": uk}
 
 
@@ -816,40 +1101,115 @@ def parse_gnews(payload, exclude_london):
             continue
         seen.add(key)
         src = a.get("source") or {}
-        out.append({"title": title, "publisher": src.get("name") or "",
+        out.append({"title": title, "description": str(a.get("description") or "")[:400],
+                    "publisher": src.get("name") or "",
                     "publisher_url": src.get("url") or "", "link": a.get("url") or "",
                     "pubDate": str(a.get("publishedAt") or "")[:10], "query": ""})
     return out[:40]
 
 
+# GNews free plan allows ~1 request/second. Every news query in a crawl goes
+# through one throttle (previously the London query fired right after the last
+# fire query, got HTTP 429 and the London news board came back empty).
+_GNEWS_GAP = 1.6
+_gnews_last = [0.0]
+
+
+def _gnews_throttle():
+    import time
+    wait = _gnews_last[0] + _GNEWS_GAP - time.time()
+    if wait > 0:
+        time.sleep(wait)
+    _gnews_last[0] = time.time()
+
+
 def _fetch_news(query, exclude_london, key):
+    """Parsed items, [] when no key is configured, or None when the call failed
+    (callers then keep earlier items instead of wiping the board)."""
     if not key:
         return []
-    try:
-        res = _get(_gnews_url(query, key), headers={"Accept": "application/json"})
-        if not res.ok:
-            return []
-        return parse_gnews(res.text, exclude_london)
-    except Exception:
-        return []
+    import time
+    for attempt in range(2):
+        _gnews_throttle()
+        try:
+            res = _get(_gnews_url(query, key), headers={"Accept": "application/json"})
+            if res.status_code == 429 and attempt == 0:
+                time.sleep(2.5)
+                continue
+            if not res.ok:
+                return None
+            return parse_gnews(res.text, exclude_london)
+        except Exception:  # noqa: BLE001
+            return None
+    return None
+
+
+# Corporate news is kept only when the headline is about offices / moves / hiring.
+CORP_NEWS_RE = re.compile(r"(office|headquarters|\bhq\b|relocat|expansion|expand|\bopens?\b|opening|new site|"
+                          r"premises|campus|\bjobs\b|hires|hiring|invest|move to|moving to|lease|warehouse|"
+                          r"distribution centre|new factory)", re.I)
+
+
+def merge_news(fresh, prev_items, run_ts, keyf, tracked=frozenset(), board=""):
+    """Today's news plus recent items from earlier runs, so a headline stays on the
+    board (and stays assignable) for NEWS_KEEP_DAYS instead of vanishing next day."""
+    seen, out = set(), []
+    for n in fresh or []:
+        k = keyf(n)
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(n)
+    for n in prev_items or []:
+        k = keyf(n)
+        if k in seen:
+            continue
+        is_tracked = board and (board + "::" + str(n.get("id") or "")) in tracked
+        if not is_tracked and not within_days(n.get("pubDate"), NEWS_KEEP_DAYS, run_ts):
+            continue
+        seen.add(k)
+        out.append({**n, "is_new": False})
+    out.sort(key=lambda n: _neg_str(n.get("pubDate") or ""))
+    return out[:60]
 
 
 def _crawl_moves(dataset, run_ts, query, exclude_london, projects):
     prev = store.get_json(dataset)
+    board = "hq" if dataset == "hq" else "uk"
 
     def keyf(s):
         return re.sub(r"\s+", " ", str(s).lower()).strip()
+
+    def with_id(n):   # stable id -> news items are assignable
+        return {**n, "id": n.get("id") or _fire_id(n.get("link"), n.get("title"))}
+    tracked = _tracked_keys()
     prev_news = {keyf(n["title"]) for n in (prev or {}).get("news", [])}
     prev_proj = {p["id"] for p in (prev or {}).get("projects", [])}
-    news = _fetch_news(query, exclude_london, CONFIG["GNEWS_API_KEY"])
-    news = [{**n, "is_new": keyf(n["title"]) not in prev_news} for n in news]
+    fresh = _fetch_news(query, exclude_london, CONFIG["GNEWS_API_KEY"])
+    news_error = "news fetch failed — kept earlier items" if fresh is None else None
+    fresh = [{**with_id(n), "is_new": keyf(n["title"]) not in prev_news}
+             for n in (fresh or []) if CORP_NEWS_RE.search(n.get("title") or "")]
+    news = merge_news(fresh, [with_id(n) for n in (prev or {}).get("news", []) if CORP_NEWS_RE.search(n.get("title") or "")],
+                      run_ts, lambda n: keyf(n["title"]), tracked, board)
+    # Projects: today's awards plus earlier ones still inside the window (or being
+    # worked), so an assigned project doesn't drop off the board the next day.
     projects = [{**p, "is_new": p["id"] not in prev_proj} for p in (projects or [])]
+    seen_p = {p["id"] for p in projects}
+    for p in (prev or {}).get("projects", []):
+        if p["id"] in seen_p:
+            continue
+        if (board + "::" + str(p["id"])) in tracked or within_days(p.get("date") or p.get("first_seen"), KEEP_DAYS, run_ts):
+            projects.append({**p, "is_new": False})
+            seen_p.add(p["id"])
+    projects.sort(key=lambda p: _neg_str(p.get("date") or ""))
     out = {
         "generated_at": run_ts, "news_count": len(news), "projects_count": len(projects),
-        "news_new": sum(1 for n in news if n["is_new"]) if prev else 0,
-        "projects_new": sum(1 for p in projects if p["is_new"]) if prev else 0,
+        "news_new": sum(1 for n in news if n.get("is_new")) if prev else 0,
+        "projects_new": sum(1 for p in projects if p.get("is_new")) if prev else 0,
         "news": news, "projects": projects,
     }
+    if news_error:
+        out["news_error"] = news_error
     store.put_json(dataset, out)
     return out
 
@@ -876,8 +1236,64 @@ GNEWS_EVICTION_QUERY = ('(evicted OR eviction OR "notice to leave" OR "notice to
                         'OR "forced out" OR "told to leave" OR "asked to leave") '
                         '("co-living" OR flats OR tenants OR residents OR "student accommodation")')
 # (query, cause) pairs the news-watch runs.
-_FIRE_QUERIES = [(GNEWS_FIRE_QUERY, "fire"), (GNEWS_STRUCTURAL_QUERY, "structural"),
-                 (GNEWS_EVICTION_QUERY, "eviction")]
+# Flood displacement anywhere in the UK — the EA feed covers England only, so
+# this is how Scottish and Welsh flooding reaches the board.
+GNEWS_FLOOD_QUERY = ('(flooding OR flooded OR "flood water") (evacuated OR "homes flooded" OR "forced out" '
+                     'OR rehoused OR "rest centre" OR "temporary accommodation")')
+# Residents told to leave because of building-safety work (e.g. The Collective Old Oak,
+# Nov 2026: ~290 residents given 30 days after Building Safety Regulator findings).
+GNEWS_SAFETY_MOVE_QUERY = ('("Building Safety" OR cladding OR "fire safety" OR unsafe) (residents OR tenants) '
+                           '(leave OR vacate OR "move out" OR decant OR "notice to")')
+_FIRE_QUERIES = [(GNEWS_FIRE_QUERY, "fire"), (GNEWS_STRUCTURAL_QUERY, "structural"), (GNEWS_SAFETY_MOVE_QUERY, "structural"),
+                 (GNEWS_EVICTION_QUERY, "eviction"), (GNEWS_FLOOD_QUERY, "flood")]
+
+UK_PLACE_RE = re.compile(
+    r"\b(UK|U\.K\.|Britain|British|England|English|Scotland|Scottish|Wales|Welsh|Northern Ireland|London|Manchester|"
+    r"Birmingham|Leeds|Glasgow|Edinburgh|Bristol|Liverpool|Newcastle|Sheffield|Nottingham|Leicester|Cardiff|Swansea|"
+    r"Belfast|Oxford|Cambridge|Reading|Milton Keynes|Southampton|Portsmouth|Brighton|Aberdeen|Dundee|Coventry|Swindon|"
+    r"Bath|York|Derby|Plymouth|Norwich|Ipswich|Exeter|Sunderland|Middlesbrough|Hull|Bradford|Stoke|Wolverhampton|"
+    r"Preston|Warrington|Basingstoke|Slough|Guildford|Crawley|Luton|Watford|Canary Wharf|Ealing|Acton|Croydon|Hackney|"
+    r"Southwark|Lambeth|Newham|Tower Hamlets|Camden|Islington|Brent|Barnet|Haringey|Lewisham|Greenwich|Wandsworth|"
+    r"Westminster|Hounslow|Hillingdon|Harrow|Enfield|Redbridge|Havering|Bexley|Bromley|Sutton|Merton|Kingston|Richmond|"
+    r"Hammersmith|Fulham|Kensington|Chelsea|Waltham Forest|Barking|Dagenham|Canning Town|Stratford|Wembley|Bermondsey|"
+    r"Bolton|Oldbury|Salford|Wigan|Oldham|Rochdale|Stockport|Blackpool|Blackburn|Huddersfield|Wakefield|Doncaster|"
+    r"Rotherham|Barnsley|Lincoln|Peterborough|Northampton|Bedford|Chelmsford|Colchester|Southend|Maidstone|Canterbury|"
+    r"Bournemouth|Gloucester|Cheltenham|Worcester|Hereford|Telford|Walsall|Dudley|Solihull|Carlisle|Lancaster|Durham|"
+    r"Gateshead|Inverness|Stirling|Newport|Wrexham|Derry|Brentwood)\b")
+# Foreign stories that UK outlets carry (Denmark, California…) aren't UK leads.
+FOREIGN_RE = re.compile(
+    r"\b(US|USA|U\.S\.|America|American|California|New York|Brooklyn|Flatbush|Texas|Florida|Chicago|Los Angeles|Hawaii|"
+    r"Canada|Canadian|Australia|Australian|Sydney|Melbourne|New Zealand|India|Mumbai|Delhi|Pakistan|Bangladesh|Denmark|"
+    r"Danish|France|French|Paris|Spain|Spanish|Germany|German|Italy|Italian|Netherlands|Dutch|Belgium|Portugal|Greece|"
+    r"Greek|Turkey|Turkish|Dubai|UAE|China|Chinese|Hong Kong|Japan|Singapore|Philippines|Nigeria|Kenya|South Africa|Gaza|"
+    r"Israel|Ukraine|Russia|Brazil|Mexico)\b")
+
+
+def is_foreign_story(title, desc=""):
+    return bool(FOREIGN_RE.search(title or "")) and not UK_PLACE_RE.search((title or "") + " " + (desc or ""))
+
+
+# Scale stated in the article ("290 residents", "546-room block"). People counts win over
+# room/flat counts; the verbatim phrase is kept so it can be checked.
+_SCALE_RE = re.compile(r"\b(\d{1,3}(?:,\d{3})+|\d{2,5})[\s-]+(residents?|tenants?|households?|famil(?:y|ies)|people|"
+                       r"students?|flats?|homes?|rooms?|apartments?|units?)\b", re.I)
+_PEOPLE_UNIT_RE = re.compile(r"^(resident|tenant|household|famil|people|student)", re.I)
+SAFETY_RE = re.compile(r"(building safety|cladding|fire safety|danger.to.life|unsafe|structural|RAAC)", re.I)
+
+
+def displacement_scale(text):
+    people = homes = None
+    for m in _SCALE_RE.finditer(text or ""):
+        n = int(m.group(1).replace(",", ""))
+        if n < 10 or n > 20000 or (1900 <= n <= 2100 and "," not in m.group(1)):
+            continue   # skip years
+        hit = {"n": n, "unit": m.group(2).lower(), "text": m.group(0)}
+        if _PEOPLE_UNIT_RE.match(m.group(2)):
+            if not people or n > people["n"]:
+                people = hit
+        elif not homes or n > homes["n"]:
+            homes = hit
+    return people or homes
 
 
 def _fire_id(link, title):
@@ -893,25 +1309,46 @@ def crawl_fires(run_ts):
     for it in manual:
         it["is_new"] = bool(prev_raw) and (it.get("added_at", "") > prev_ts)
     prev_news_ids = {it["id"] for it in prev.get("items", []) if it.get("kind") == "news"}
-    news, seen = [], set()
-    for _qi, (query, cause) in enumerate(_FIRE_QUERIES):
-        if _qi and CONFIG["GNEWS_API_KEY"]:
-            import time
-            time.sleep(1.5)  # GNews free plan: avoid per-second rate limit between the two queries
-        for n in _fetch_news(query, False, CONFIG["GNEWS_API_KEY"]):
+    news, seen, failed = [], set(), 0
+    for query, cause in _FIRE_QUERIES:
+        raw = _fetch_news(query, False, CONFIG["GNEWS_API_KEY"])
+        if raw is None:
+            failed += 1
+            continue
+        for n in raw:
             nid = _fire_id(n.get("link"), n.get("title"))
             if nid in seen:
                 continue  # same article matched both queries — keep the first (fire wins)
             seen.add(nid)
+            if is_foreign_story(n["title"], n.get("description") or ""):
+                continue
             news.append({"id": nid, "kind": "news", "cause": cause, "title": n["title"],
+                         "description": n.get("description", ""),
                          "publisher": n.get("publisher", ""), "publisher_url": n.get("publisher_url", ""),
                          "link": n.get("link", ""), "pubDate": n.get("pubDate", ""),
                          "is_new": nid not in prev_news_ids})
+    prev_news = [it for it in prev.get("items", []) if it.get("kind") == "news"]
+    tracked = _tracked_keys()
+    kept = []
+    for n in merge_news(news, prev_news, run_ts, lambda n: n["id"], tracked, "fires"):
+        if ("fires::" + n["id"]) not in tracked and is_foreign_story(n["title"], n.get("description") or ""):
+            continue
+        text = n["title"] + " " + (n.get("description") or "")
+        n = {k: v for k, v in n.items() if k not in ("scale", "building_safety")}
+        sc = displacement_scale(text)
+        if sc:
+            n["scale"] = sc
+        if SAFETY_RE.search(text):
+            n["building_safety"] = True
+        kept.append(n)
+    news = kept
     items = manual + news
-    new_ids = ([n["id"] for n in news if n["is_new"]] +
+    new_ids = ([n["id"] for n in news if n.get("is_new")] +
                [m["id"] for m in manual if m.get("is_new")]) if prev_raw else []
     out = {"generated_at": run_ts, "count": len(items), "news_count": len(news),
            "manual_count": len(manual), "new": new_ids, "items": items}
+    if failed:
+        out["news_error"] = "%d news quer%s failed — kept earlier items" % (failed, "ies" if failed > 1 else "y")
     store.put_json("fires", out)
     return out
 
@@ -953,8 +1390,60 @@ def remove_manual_fire(fire_id):
 # ============================================================================
 # ORCHESTRATOR
 # ============================================================================
-def crawl(full=False):
+# The daily crawl runs as three jobs (Cloud Scheduler calls /tasks/crawl?job=…):
+#   tenders  07:00  account roster + Find a Tender (slowest: paced at 10 s a page)
+#   signals  07:20  sponsors, regeneration, NSIPs, weather, events, account news,
+#                   Companies House, then auto-assign to account owners
+#   main     07:40  tribunal cases, floods, displacement, London/UK moves, the digest
+#                   email and assignee update emails (reads the other jobs' output)
+# job="all" runs everything in one request (local dev, small first runs).
+JOBS = ("tenders", "signals", "main", "all")
+SIGNAL_DATASETS = ("sponsors", "regen", "nsip", "weather", "events", "acctnews", "chmoves")
+
+
+def _auto_assign(run_ts):
+    try:
+        import allocations
+        return allocations.auto_assign(run_ts)
+    except Exception as e:  # noqa: BLE001
+        return {"error": str(e)}
+
+
+def crawl(full=False, job="all"):
+    if job not in JOBS:
+        raise ValueError("job must be one of %s" % ", ".join(JOBS))
     run_ts = _now_ts()
+    result = {"run": run_ts, "job": job}
+    tenders = sig = None
+    if job in ("tenders", "all"):
+        roster = crawl_roster(run_ts)
+        tenders = crawl_tenders(run_ts)
+        store.put_json("fts_projects", {"generated_at": run_ts, "london": tenders["london"], "uk": tenders["uk"]})
+        result.update({
+            "roster_count": roster.get("count"), "roster_error": roster.get("error"),
+            "tenders_count": tenders["tenders"].get("count", 0), "tenders_new": len(tenders["tenders"].get("new", [])),
+            "tenders_error": tenders["tenders"].get("error"), "tenders_pruned": tenders["tenders"].get("pruned", 0),
+            "tenders_window": tenders["tenders"].get("window"),
+            "infra_count": tenders["infra"].get("count", 0), "infra_new": len(tenders["infra"].get("new", [])),
+            "prospects_count": tenders["prospects"].get("count", 0), "prospects_new": len(tenders["prospects"].get("new", [])),
+        })
+    if job in ("signals", "all"):
+        import signals as _signals   # sponsors, regeneration, NSIPs, weather, events, account news, Companies House
+        sig = _signals.crawl_signals(run_ts)
+        result.update({k + "_count": (v or {}).get("count", 0) for k, v in sig.items()})
+        result.update({k + "_new": len((v or {}).get("new", [])) for k, v in sig.items()})
+        result["signal_errors"] = {k: v.get("error") or v.get("news_error") for k, v in sig.items()
+                                   if v.get("error") or v.get("news_error")}
+        # New leads about a Salesforce account go to the account owner (one email each).
+        result["autoassign"] = _auto_assign(run_ts)
+    if job in ("main", "all"):
+        if job == "main":
+            result["autoassign"] = _auto_assign(run_ts)   # catch-up; does nothing if the signals job already ran
+        result.update(crawl_main(run_ts, full, tenders, sig))
+    return result
+
+
+def crawl_main(run_ts, full=False, tenders=None, sig=None):
     res = _get(SEARCH_URL)
     if not res.ok:
         raise RuntimeError("GOV.UK search API HTTP %s" % res.status_code)
@@ -1012,12 +1501,20 @@ def crawl(full=False):
                 "updated_cases": [c["slug"] for c in alerts["updated"]], "skipped": skipped})
     store.put_json("changelog", log[-90:])
 
-    roster = crawl_roster(run_ts)
+    if tenders is None:   # written by the tenders job
+        fts = store.get_json("fts_projects") or {}
+        tenders = {"tenders": store.get_json("tenders") or {"leads": [], "new": []},
+                   "infra": store.get_json("corp_infra") or {"leads": [], "new": []},
+                   "prospects": store.get_json("prospects") or {"leads": [], "new": []},
+                   "london": fts.get("london") or [], "uk": fts.get("uk") or []}
+    if sig is None:       # written by the signals job
+        sig = {k: store.get_json(k) or {"items": [], "new": []} for k in SIGNAL_DATASETS}
     floods = crawl_floods(run_ts)
-    tenders = crawl_tenders(run_ts)
     fires = crawl_fires(run_ts)
     hq = _crawl_moves("hq", run_ts, GNEWS_HQ_QUERY, False, tenders["london"])
     ukm = _crawl_moves("ukmoves", run_ts, GNEWS_UK_QUERY, True, tenders["uk"])
+    auto_log = store.get_json("autoassign") or {}
+    auto_runs = (auto_log.get("runs") or []) if auto_log.get("day") == run_ts[:10] else []
 
     email_result = "skipped"
     corp_alerts = (len(tenders["infra"].get("new", [])) + len(tenders["prospects"].get("new", []))
@@ -1025,11 +1522,12 @@ def crawl(full=False):
     has_alerts = (len(alerts["newCases"]) or len(alerts["newSignals"]) or len(alerts["updated"])
                   or len(floods.get("new", [])) + len(floods.get("escalated", []))
                   or len(tenders["tenders"].get("new", [])) or corp_alerts
-                  or len(fires.get("new", [])))
+                  or len(fires.get("new", []))
+                  or sum(len((v or {}).get("new", [])) for v in sig.values()))
     if CONFIG["SENDGRID_API_KEY"] and not is_baseline and (CONFIG["EMAIL_MODE"] == "always" or has_alerts):
         import emailer
         email_result = emailer.send_digest(data, alerts, floods, tenders,
-                                            {"hq": hq, "uk": ukm}, fires)
+                                            {"hq": hq, "uk": ukm}, fires, sig, auto_runs)
 
     # Refresh the active salespersons list and notify assignees of changed leads.
     try:
@@ -1040,17 +1538,14 @@ def crawl(full=False):
         alloc_result = {"error": str(e)}
 
     return {
-        "run": run_ts, "total": len(cases), "ut_fetched": ut["fetched"],
+        "total": len(cases), "ut_fetched": ut["fetched"],
         "allocations": alloc_result,
         "ut_error": ut.get("error"),
         "floods_count": floods.get("count", 0), "floods_new": len(floods.get("new", [])),
         "floods_error": floods.get("error"),
         "fires_count": fires.get("count", 0), "fires_new": len(fires.get("new", [])),
-        "tenders_count": tenders["tenders"].get("count", 0), "tenders_new": len(tenders["tenders"].get("new", [])),
-        "tenders_error": tenders["tenders"].get("error"),
-        "infra_count": tenders["infra"].get("count", 0),
-        "prospects_count": tenders["prospects"].get("count", 0),
-        "roster_count": roster.get("count"), "roster_error": roster.get("error"),
+        "news_errors": [e for e in (fires.get("news_error"), hq.get("news_error") and "London: " + hq["news_error"],
+                                    ukm.get("news_error") and "UK: " + ukm["news_error"]) if e],
         "hq_news": hq["news_count"], "hq_projects": hq["projects_count"],
         "uk_news": ukm["news_count"], "uk_projects": ukm["projects_count"],
         "skipped": skipped, "new_cases": len(alerts["newCases"]),

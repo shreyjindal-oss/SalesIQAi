@@ -3,1129 +3,1028 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tribunal Decants — Cases and Leads</title>
+<title>Sales IQ · TheSqua.re</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0f1420;--panel:#171e2e;--panel2:#1d2639;--panel3:#141b2b;--text:#e8ecf4;--mut:#93a0b8;
---line:#2a3550;--acc:#4f8cff;--red:#ff5d73;--amber:#ffb454;--green:#3ecf8e;--vio:#b18cff}
+:root{
+  --canvas:#F3F5F7; --surface:#FFFFFF; --ink:#18232F; --muted:#5B6776; --faint:#8A95A3;
+  --line:#DCE2E8; --soft:#EEF2F5; --accent:#0B6E69; --accent-soft:#E3F1EF;
+  --explicit:#B4233C; --explicit-soft:#FBEAEC; --mob:#A45F00; --mob-soft:#FBF0E1;
+  --hint:#2F65A0; --hint-soft:#E7EFF8; --good:#1E7B4A; --good-soft:#E5F3EA;
+  --r:8px; --font:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif;padding:24px}
-h1{font-size:20px;letter-spacing:.3px}
-.sub{color:var(--mut);font-size:12px;margin:4px 0 18px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
-.card .n{font-size:26px;font-weight:700}.card .l{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.8px}
-.card.red .n{color:var(--red)}.card.amber .n{color:var(--amber)}.card.green .n{color:var(--green)}.card.acc .n{color:var(--acc)}
-.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-input,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px}
-input{flex:1;min-width:220px}
-table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-th{background:var(--panel2);color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.6px;text-align:left;padding:10px 12px}
-td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
-tr.row:hover{background:var(--panel2);cursor:pointer}
-tr.row.open-row{background:var(--panel2)}
-.chev{display:inline-block;width:14px;color:var(--mut);transition:transform .15s;margin-right:4px}
-tr.row.open-row .chev{transform:rotate(90deg);color:var(--acc)}
-.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
-.b-decant{background:#3a1220;color:var(--red);border:1px solid var(--red)}
-.b-accom{background:#332312;color:var(--amber);border:1px solid var(--amber)}
-.b-risk{background:#2a2440;color:var(--vio);border:1px solid var(--vio)}
-.b-none{background:#14231d;color:var(--green);border:1px solid #235c44}
-.b-unscanned{background:#222;color:var(--mut);border:1px solid var(--line)}
-.b-new{background:var(--acc);color:#fff;margin-left:6px}
-.b-doc{background:#3a2a10;color:var(--amber);border:1px solid var(--amber);margin-left:6px}
-.b-ut{background:#132a3a;color:#6cc7ff;border:1px solid #2f6d92;margin-left:6px}
-.b-ftt{background:#1c2233;color:var(--mut);border:1px solid var(--line);margin-left:6px}
-.prio-VeryHigh{color:var(--red);font-weight:700}.prio-High{color:var(--amber);font-weight:600}
-.prio-MediumHigh{color:#ffd98a}.prio-Medium{color:var(--mut)}.prio-Low,.prio-LowMedium{color:#5c6a85}.prio-Unrated{color:var(--acc)}
-.detail{display:none}
-.detail.open{display:table-row}
-.detail>td{padding:0;border-top:none;background:var(--panel3)}
-.dwrap{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);gap:16px;padding:18px 20px 22px;border-top:2px solid var(--acc)}
-@media(max-width:900px){.dwrap{grid-template-columns:1fr}}
-.ev-group{margin-bottom:14px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.ev-head{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--panel2);font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
-.ev-head .dot{width:9px;height:9px;border-radius:50%}
-.g-decant .dot{background:var(--red)}.g-accom .dot{background:var(--amber)}.g-risk .dot{background:var(--vio)}
-.g-decant .ev-head{color:var(--red)}.g-accom .ev-head{color:var(--amber)}.g-risk .ev-head{color:var(--vio)}
-.termchip{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-.termchip span{background:var(--panel3);border:1px solid var(--line);border-radius:14px;padding:1px 9px;font-size:11px;font-weight:500;color:var(--mut);text-transform:none;letter-spacing:0}
-.quote{position:relative;margin:10px 12px;padding:10px 14px 10px 34px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:#c8d2e4;font-size:13px;line-height:1.65}
-.quote::before{content:"\201C";position:absolute;left:11px;top:4px;font-size:24px;color:var(--acc);font-family:Georgia,serif}
-.quote .t{display:block;margin-top:6px;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
-mark{background:rgba(79,140,255,.25);color:#cfe0ff;border-radius:3px;padding:0 2px}
-.g-decant mark{background:rgba(255,93,115,.22);color:#ffc4cd}
-.g-accom mark{background:rgba(255,180,84,.2);color:#ffd9a3}
-.g-risk mark{background:rgba(177,140,255,.2);color:#dcc9ff}
-mark.d8{background:rgba(62,207,142,.2);color:#a9ecd0;font-weight:600}
-.clean{display:flex;align-items:center;gap:10px;padding:16px;border:1px dashed #235c44;border-radius:10px;color:var(--green);font-size:13px}
-.clean b{font-size:16px}
-.info{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;align-self:start}
-.info h3{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
-.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:12.5px}
-.kv .k{color:var(--mut)}
-.kv .v{color:var(--text);word-break:break-word}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.btn{display:inline-block;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;border:1px solid var(--line)}
-.btn.p{background:var(--acc);color:#fff;border-color:var(--acc)}
-.btn.s{background:var(--panel2);color:var(--acc)}
-.btn:hover{filter:brightness(1.15)}
-.datebar{margin:0 0 12px;padding:10px 12px;background:#251d10;border:1px solid #5c4a23;border-radius:8px;font-size:12.5px;color:var(--amber)}
-.datebar b{margin-right:6px}
-a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
-.foot{color:var(--mut);font-size:11px;margin-top:16px}
-.dates{color:var(--amber);font-size:12px}
-.note{font-size:11.5px;color:var(--mut);margin:8px 12px 12px;line-height:1.5}
-.brand{font-size:13px;color:var(--mut);letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px}
-.tabnav{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
-.tabnav button{background:none;border:none;color:var(--mut);font:600 14px/1 "Segoe UI",system-ui;padding:12px 16px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
-.tabnav button:hover{color:var(--text)}
-.tabnav button.active{color:var(--acc);border-bottom-color:var(--acc)}
-.subnav{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-.subnav button{background:var(--panel2);border:1px solid var(--line);color:var(--mut);font:600 12px/1 "Segoe UI",system-ui;padding:8px 14px;border-radius:20px;cursor:pointer}
-.subnav button.active{background:var(--acc);color:#fff;border-color:var(--acc)}
-.pane,.subpane{display:none}.pane.active,.subpane.active{display:block}
-.soon{border:1px dashed var(--line);border-radius:12px;padding:28px;color:var(--mut);text-align:center;line-height:1.7}
-.soon b{color:var(--text)}
-.fsev1{color:var(--red);font-weight:700}.fsev2{color:var(--amber);font-weight:600}.fsev3{color:#6cc7ff}
-.fcard{background:var(--panel);border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:14px 16px;margin-bottom:10px}
-.fcard.s1{border-left-color:var(--red)}.fcard.s2{border-left-color:var(--amber)}.fcard.s3{border-left-color:#2b8ad6}
-.fcard h4{font-size:15px;margin-bottom:4px}.fcard .meta{color:var(--mut);font-size:12.5px;margin-bottom:8px}
-.fcard .msg{color:#c8d2e4;font-size:12.5px;background:var(--panel3);border-radius:8px;padding:8px 12px;line-height:1.55}
-.contacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:8px}
-.cbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.cbox h5{font-size:12px;color:var(--acc);margin-bottom:8px;line-height:1.4}
-.cbox .chip{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:2px 9px;margin:2px 3px 2px 0;font-size:11.5px;color:var(--text)}
-details.ev{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
-details.ev>summary{cursor:pointer;color:var(--acc);font-size:12px;font-weight:600;list-style:none;user-select:none}
-details.ev>summary::-webkit-details-marker{display:none}
-details.ev>summary:before{content:"▸ Evidence & data"}
-details.ev[open]>summary:before{content:"▾ Evidence & data"}
-details.ev>summary{font-size:0}
-details.ev>summary:before{font-size:12px}
-details.ev .quote{color:#c8d2e4;font-size:12.5px;background:var(--panel3);border-radius:6px;padding:7px 11px;margin:7px 0;line-height:1.55;white-space:pre-wrap;border-left:2px solid var(--line)}
-.termrow{margin-top:6px}
-/* ---- identity bar ---- */
-.mebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:12.5px;color:var(--mut)}
-.mebar select{padding:6px 9px;min-width:180px;flex:0 0 auto}
-.mebar b{color:var(--text)}
-/* ---- lead workflow tools on cards ---- */
-.leadtools{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
-.lt-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.lt-row .lab{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
-.stage-sel{padding:5px 8px;font-size:12px}
-.assign-slot{display:inline-flex;align-items:center;gap:5px}
-.asel{max-width:170px;padding:5px 8px;font-size:12px}
-.stg{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid var(--line)}
-.stg-New{background:#1c2233;color:var(--mut)}
-.stg-Assigned{background:#132a3a;color:#6cc7ff;border-color:#2f6d92}
-.stg-Qualified{background:#2a2440;color:var(--vio);border-color:var(--vio)}
-.stg-Contacted{background:#252d1a;color:#b9d86a;border-color:#4f6b2a}
-.stg-Proposal{background:#332312;color:var(--amber);border-color:var(--amber)}
-.stg-Negotiation{background:#3a2a10;color:#ffcf7a;border-color:#8a6a24}
-.stg-Won{background:#14231d;color:var(--green);border-color:#235c44}
-.stg-Lost{background:#3a1220;color:var(--red);border-color:var(--red)}
-.stg-Onhold{background:#222;color:var(--mut);border-color:var(--line)}
-.stg-Disqualified{background:#241a24;color:#d69ac0;border-color:#5a3a52;text-decoration:line-through}
-.cmt-toggle{cursor:pointer;background:var(--panel2);border:1px solid var(--line);color:var(--acc);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600}
-.chatter{margin-top:10px;background:var(--panel3);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
-.chatter.hidden{display:none}
-.fu-head{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
-.fu{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
-.fu:last-child{border-bottom:none}
-.fu input[type=checkbox]{margin-top:2px;width:15px;height:15px;flex:0 0 auto;cursor:pointer;accent-color:var(--green)}
-.fu-body{flex:1;min-width:0}
-.fu-text{font-size:13px;color:#dbe3f0;white-space:pre-wrap;word-break:break-word}
-.fu.done .fu-text{color:var(--mut);text-decoration:line-through}
-.fu-meta{color:var(--mut);font-size:11px;margin-top:2px}
-.fu-meta b{color:var(--text)}
-.fu-empty{color:var(--mut);font-size:12px;margin:2px 0 8px}
-.fu-add{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.fu-add input.fu-text-in{flex:1;min-width:200px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 10px;font:13px/1.4 "Segoe UI",system-ui}
-/* ---- pipeline table ---- */
-.pipe-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
-.pipe-tags .tg{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:4px 11px;font-size:12px;color:var(--mut)}
-.pipe-tags .tg b{color:var(--text);margin-left:4px}
-tr.prow:hover{background:var(--panel2);cursor:pointer}
-tr.prow.open-row{background:var(--panel2)}
-tr.pdetail{display:none}tr.pdetail.open{display:table-row}
-tr.pdetail>td{background:var(--panel3);border-top:none}
+html{background:var(--canvas)}
+body{font:14px/1.5 var(--font);color:var(--ink);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- header ---------- */
+.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.top-in{max-width:1240px;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:28px;min-height:60px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:17px;letter-spacing:-.01em;white-space:nowrap}
+.brand small{font-weight:500;color:var(--muted);font-size:13px;margin-left:6px}
+.tabs{display:flex;gap:4px;align-self:stretch}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:0 12px;font-weight:600;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabs .count{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:10px;background:var(--soft);font-size:12px;color:var(--muted)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.crawl{color:var(--muted);font-size:13px}
+.me{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.me select{width:190px}
+select,input[type=text],input[type=search],input[type=url],textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:14px}
+select{padding-right:28px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 12px;font-weight:600;font-size:13.5px;cursor:pointer;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#095c58}
+.btn.quiet{border-color:transparent;background:none;color:var(--muted)}
+.btn.danger{color:var(--explicit)}
+.btn[disabled]{opacity:.5;cursor:default}
+
+/* ---------- page ---------- */
+main{max-width:1240px;margin:0 auto;padding:22px 24px 60px}
+.summary{font-size:15px;color:var(--muted);margin-bottom:16px;max-width:78ch}
+.summary b{color:var(--ink);font-weight:600}
+.notice{background:var(--mob-soft);border:1px solid #EBD3AE;color:#6B4300;border-radius:var(--r);padding:9px 12px;font-size:13px;margin-bottom:14px}
+
+.streams{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;margin-bottom:14px;flex-wrap:wrap}
+.streams button{border:0;background:none;border-radius:7px;padding:8px 14px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.streams button .num{font-weight:500;font-size:13px}
+.streams button[aria-pressed=true]{background:var(--ink);color:#fff}
+.streams button[aria-pressed=true] .num{color:#C9D2DC}
+
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.filters input[type=search]{flex:1 1 240px;min-width:180px}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--muted);padding:0 4px;cursor:pointer}
+.check input{accent-color:var(--accent);width:15px;height:15px}
+
+/* ---------- lead list ---------- */
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.row{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:0 14px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:0 16px 0 0;cursor:pointer}
+.row:first-child{border-top:0}
+.row:hover{background:#F8FAFB}
+.row.active{background:var(--accent-soft)}
+.bar{background:var(--hint)}
+.lv-EXPLICIT .bar{background:var(--explicit)} .lv-MOBILISATION .bar{background:var(--mob)} .lv-HINT .bar{background:var(--hint)}
+.row{min-width:0;max-width:100%}
+.r-main{display:block;padding:11px 0;min-width:0}
+.r-title{display:block;font-weight:600;font-size:14.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted);margin-top:2px}
+.r-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46ch}
+.r-side{display:grid;align-items:center;gap:14px;padding:11px 0;font-size:13px;color:var(--muted)}
+.side-leads{grid-template-columns:64px 56px 130px 92px}
+.side-pl{grid-template-columns:130px 92px 92px 56px}
+.r-side .val{color:var(--ink);font-weight:600;text-align:right}
+.r-side .date{text-align:right}
+.r-owner{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-side .stage{justify-self:start}
+.r-owner.none{color:var(--faint)}
+.lvl{font-weight:600}
+.lv-EXPLICIT .lvl,.lvl.lv-EXPLICIT{color:var(--explicit)} .lv-MOBILISATION .lvl,.lvl.lv-MOBILISATION{color:var(--mob)} .lv-HINT .lvl,.lvl.lv-HINT{color:var(--hint)}
+.d-head .crumb{display:flex;gap:10px;align-items:baseline}
+.tag{display:inline-block;border-radius:4px;padding:0 6px;font-size:12px;font-weight:600;line-height:20px;background:var(--soft);color:var(--muted);vertical-align:1px}
+.tag.new{background:var(--accent);color:#fff}
+.tag.warn{background:var(--mob-soft);color:var(--mob)}
+.tag.red{background:var(--explicit-soft);color:var(--explicit)}
+.tag.blue{background:var(--hint-soft);color:var(--hint)}
+.tag.green{background:var(--good-soft);color:var(--good)}
+.stage{display:inline-block;border-radius:4px;padding:0 7px;font-size:12px;font-weight:600;line-height:20px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.st-Assigned,.st-Qualified,.st-Contacted{background:var(--hint-soft);color:var(--hint)}
+.st-Proposal,.st-Negotiation{background:var(--mob-soft);color:var(--mob)}
+.st-Won{background:var(--good-soft);color:var(--good)}
+.st-Lost{background:var(--explicit-soft);color:var(--explicit)}
+.st-Disqualified{text-decoration:line-through}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.loading{padding:40px 20px;color:var(--muted)}
+
+/* ---------- pagination ---------- */
+.pager{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:13.5px;color:var(--muted)}
+.pages{display:flex;gap:4px;margin-left:auto}
+.pages button{min-width:34px;height:32px;border:1px solid var(--line);background:var(--surface);border-radius:6px;cursor:pointer;font-weight:600}
+.pages button[aria-current=page]{background:var(--ink);border-color:var(--ink);color:#fff}
+.pages button[disabled]{opacity:.4;cursor:default}
+.pages .gap{padding:0 4px;line-height:32px}
+
+/* ---------- pipeline ---------- */
+.stagebar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.stagebar button{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--muted)}
+.stagebar button b{color:var(--ink);margin-left:4px}
+.stagebar button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.stagebar button[aria-pressed=true] b{color:#fff}
+
+/* ---------- drawer ---------- */
+.scrim{position:fixed;inset:0;background:rgba(24,35,47,.18);z-index:30;display:none}
+.scrim.open{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--surface);border-left:1px solid var(--line);z-index:31;transform:translateX(100%);transition:transform .18s ease-out;display:flex;flex-direction:column;box-shadow:-12px 0 32px rgba(24,35,47,.08)}
+.drawer.open{transform:none}
+@media (prefers-reduced-motion:reduce){.drawer{transition:none}}
+.d-head{display:flex;align-items:center;gap:8px;padding:14px 20px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.d-head .btn{margin-left:auto}
+.d-body{overflow:auto;padding:18px 20px 40px;flex:1}
+.d-title{font-size:21px;line-height:1.3;font-weight:700;letter-spacing:-.01em;margin-bottom:4px}
+.d-sub{color:var(--muted);margin-bottom:16px}
+.d-sec{margin-top:22px}
+.d-sec h3{font-size:14px;font-weight:700;margin-bottom:8px}
+.notices{list-style:none;padding:0;margin:0}.notices li{padding:4px 0}.notices a{color:var(--accent)}
+.why{border-left:3px solid var(--hint);background:var(--soft);padding:10px 12px;border-radius:0 6px 6px 0}
+.lv-EXPLICIT.why{border-color:var(--explicit)} .lv-MOBILISATION.why{border-color:var(--mob)}
+.why .size{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.kv{display:grid;grid-template-columns:132px 1fr;gap:6px 12px;font-size:13.5px}
+.kv dt{color:var(--muted)}
+.kv dd{word-break:break-word}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.quote{border-left:2px solid var(--line);padding:4px 0 4px 12px;margin:8px 0;color:#34404D;font-size:13.5px;white-space:pre-wrap}
+.quote small{display:block;color:var(--faint);font-size:12px;margin-top:2px}
+mark{background:#FFF0B8;color:inherit;padding:0 1px;border-radius:2px}
+mark.d8{background:var(--good-soft)}
+.work{background:var(--canvas);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.work-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.work-row label{width:64px;color:var(--muted);font-size:13px}
+.work-row select{flex:1;min-width:160px}
+.hintline{font-size:13px;color:var(--mob);margin-bottom:10px}
+.fu{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.fu:first-child{border-top:0}
+.fu input{margin-top:3px;accent-color:var(--good);width:16px;height:16px;flex:none}
+.fu-text{white-space:pre-wrap;word-break:break-word}
+.fu.done .fu-text{color:var(--faint);text-decoration:line-through}
+.fu-meta{font-size:12px;color:var(--faint)}
+.fu-add{display:flex;gap:8px;margin-top:10px}
+.fu-add input{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{background:var(--soft);border-radius:12px;padding:2px 9px;font-size:12.5px}
+.playbook h4{font-size:13px;margin:10px 0 4px}
+
+/* ---------- dialog + toast ---------- */
+dialog{border:1px solid var(--line);border-radius:10px;padding:0;width:min(520px,94vw);color:var(--ink)}
+dialog::backdrop{background:rgba(24,35,47,.3)}
+.dlg{padding:20px}
+.dlg h2{font-size:18px;margin-bottom:4px}
+.dlg p{color:var(--muted);font-size:13.5px;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.field input,.field select,.field textarea{color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:13.5px;z-index:50;opacity:0;pointer-events:none;transition:opacity .15s}
+.toast.show{opacity:1}
+.foot{margin-top:28px;color:var(--faint);font-size:12.5px;max-width:90ch}
+
+@media (max-width:860px){
+  .top-in{padding:8px 14px;gap:10px}
+  .tabs{order:3;width:100%;min-height:40px}
+  main{padding:16px 14px 50px}
+  .row{grid-template-columns:4px minmax(0,1fr)}
+  .r-side{grid-column:2;padding-top:0;display:flex;flex-wrap:wrap;gap:4px 12px}
+  .r-side .val,.r-side .date{text-align:left}
+  .r-side .val:empty,.r-side .stage-empty{display:none}
+  .streams{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+  .streams button{white-space:nowrap}
+  .me select{width:auto;max-width:170px}
+  .kv{grid-template-columns:110px 1fr}
+  .two{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
-<div class="brand">TheSqua.re · Sales Intelligence IQ</div>
-<div class="mebar">
- <span>You are:</span>
- <select id="me-sel"><option value="">— select yourself —</option></select>
- <span id="me-status">Set who you are to assign leads, change stages and post comments.</span>
-</div>
-<nav class="tabnav">
-<button data-tab="top" class="active">⭐ Top signals</button>
-<button data-tab="pipeline">📋 Pipeline</button>
-<button data-tab="emergency">🌊 Emergency / Housing Sales IQ</button>
-<button data-tab="corp">🏢 Corp Sales / TMC</button>
-</nav>
-
-<section class="pane active" data-pane="top">
-<h1>Top accommodation signals</h1>
-<div class="sub">Every accommodation-demand signal across all boards, ranked by confidence then contract value — the biggest opportunities first. Each item links back to its full evidence on its own board. <b>Est. scale is a rough estimate — verify before acting.</b></div>
-<div class="cards">
-<div class="card green"><div class="n" id="s-last" style="font-size:15px;line-height:1.4;padding-top:5px">—</div><div class="l">Last crawl</div></div>
-<div class="card acc"><div class="n" id="s-total">0</div><div class="l">Total signals</div></div>
-<div class="card red"><div class="n" id="s-explicit">0</div><div class="l">Explicit</div></div>
-<div class="card amber"><div class="n" id="s-mob">0</div><div class="l">Mobilisation</div></div>
-<div class="card"><div class="n" id="s-hint">0</div><div class="l">Hints</div></div>
-</div>
-<div class="filters"><input id="sq" placeholder="Search company, project, board…"><select id="s-level"><option value="">All confidence</option><option>EXPLICIT</option><option>MOBILISATION</option><option>HINT</option></select><select id="s-board"><option value="">All boards</option></select></div>
-<div id="top-list"></div>
-</section>
-
-<section class="pane" data-pane="pipeline">
-<h1>Lead pipeline</h1>
-<div class="sub">Every accommodation lead across all boards, who owns it, what stage it's at, and the latest activity. Assign, move stages and post time-stamped notes here or on any lead card. <b>Set "You are" above first.</b></div>
-<div class="cards">
-<div class="card acc"><div class="n" id="pl-total">0</div><div class="l">Total leads</div></div>
-<div class="card green"><div class="n" id="pl-assigned">0</div><div class="l">Assigned</div></div>
-<div class="card amber"><div class="n" id="pl-unassigned">0</div><div class="l">Unassigned</div></div>
-<div class="card green"><div class="n" id="pl-won">0</div><div class="l">Won</div></div>
-<div class="card red"><div class="n" id="pl-active">0</div><div class="l">Active (working)</div></div>
-<div class="card"><div class="n" id="pl-disq" style="color:#d69ac0">0</div><div class="l">Disqualified</div></div>
-</div>
-<div class="pipe-tags" id="pl-stagetags"></div>
-<div class="sub" style="margin:-6px 0 12px">Disqualified leads are hidden from the signal boards and excluded from the counts above. To review them, set the <b>stage filter</b> to "Disqualified". Set a lead's stage to <b>Disqualified</b> on any card to flag it as not a real prospect.</div>
-<div class="filters">
-<input id="plq" placeholder="Search company, project, owner…">
-<select id="pl-fstage"><option value="">All stages</option></select>
-<select id="pl-fowner"><option value="">All owners</option></select>
-<select id="pl-fboard"><option value="">All boards</option></select>
-<select id="pl-fassign"><option value="">Assigned + unassigned</option><option value="assigned">Assigned only</option><option value="unassigned">Unassigned only</option></select>
-</div>
-<table id="pl-tbl">
-<thead><tr>
-<th></th><th>Lead</th><th>Board</th><th>Owner</th><th>Stage</th><th>Last update</th><th>Follow-ups</th>
-</tr></thead>
-<tbody id="pl-tb"></tbody>
-</table>
-<div class="foot">Leads are enumerated live from the current crawl data. "Last update" is the most recent of assignment, stage change or comment. Click a row to open its chatter feed and workflow controls.</div>
-</section>
-
-<section class="pane" data-pane="emergency">
-<h1>Emergency / Housing Sales IQ</h1>
-<div class="sub">Real-time triggers for emergency &amp; displacement accommodation demand across the UK. Phase 1: England. Phase 2: EU / US.</div>
-<div class="subnav">
-<button data-sub="decant-housing" class="active">Decant housing</button>
-<button data-sub="floods">Floods</button>
-<button data-sub="fires">Emergency displacement</button>
-<button data-sub="tenders">Govt Housing Tenders</button>
-</div>
-
-<div class="subpane active" data-sub="decant-housing">
-<h2 style="font-size:18px;margin:6px 0 4px">Tribunal Decants — Cases and Leads</h2>
-<div class="sub">Source: <a href="__SOURCE__" target="_blank">GOV.UK Residential Property Tribunal decisions — Building Safety Act</a>
- · Generated __GENERATED__ · All decant statuses are keyword-verified against official decision text; quotes shown verbatim. No inferred data.</div>
-
-<div class="cards">
-<div class="card green"><div class="n" id="c-last" style="font-size:15px;line-height:1.4;padding-top:5px">—</div><div class="l">Last crawl</div></div>
-<div class="card acc"><div class="n" id="c-total">0</div><div class="l">Total cases</div></div>
-<div class="card red"><div class="n" id="c-new">0</div><div class="l">New this run</div></div>
-<div class="card amber"><div class="n" id="c-upd">0</div><div class="l">Updated this run</div></div>
-<div class="card red"><div class="n" id="c-decant">0</div><div class="l">Decant referenced</div></div>
-<div class="card amber"><div class="n" id="c-accom">0</div><div class="l">Accommodation signal</div></div>
-<div class="card green"><div class="n" id="c-none">0</div><div class="l">No signal</div></div>
-</div>
-
-<div class="filters">
-<input id="q" placeholder="Search building, case ref, address…">
-<select id="f-status"><option value="">All decant statuses</option></select>
-<select id="f-source"><option value="">All sources</option></select>
-<select id="f-sub"><option value="">All sub-categories</option></select>
-<select id="f-prio"><option value="">All priorities</option></select>
-<select id="f-new"><option value="">New + existing</option><option value="new">New only</option><option value="changed">Changed this run</option></select>
-</div>
-
-<table id="tbl">
-<thead><tr>
-<th></th><th>Building / case</th><th>Sub-category</th>
-<th>Decided</th><th>Accommodation status</th>
-<th>Dates in evidence</th><th>Sales priority</th>
-</tr></thead>
-<tbody id="tb"></tbody>
-</table>
-<div class="foot">Priorities for baseline cases come from the TheSqua.re BSA decant report (10 Jul 2026); new cases appear as <b>Unrated</b> until reviewed.
-Click any row for verbatim evidence quotes, decision links and the source PDF. New cases and newly published decision documents are picked up by the daily crawl automatically.</div>
-</div>
-
-<div class="subpane" data-sub="floods">
-<div class="cards">
-<div class="card green"><div class="n" id="f-last" style="font-size:15px;line-height:1.4;padding-top:5px">—</div><div class="l">Last crawl</div></div>
-<div class="card acc"><div class="n" id="f-total">0</div><div class="l">Active flood zones</div></div>
-<div class="card red"><div class="n" id="f-severe">0</div><div class="l">Severe warnings</div></div>
-<div class="card amber"><div class="n" id="f-warn">0</div><div class="l">Flood warnings</div></div>
-<div class="card acc"><div class="n" id="f-alert">0</div><div class="l">Flood alerts</div></div>
-<div class="card red"><div class="n" id="f-new">0</div><div class="l">New this run</div></div>
-</div>
-<div class="sub">Source: <a href="https://check-for-flooding.service.gov.uk/" target="_blank">Environment Agency flood-monitoring API</a> (Open Government Licence). Severity, area and message are verbatim from the EA feed — no inferred data. Severe Flood Warning &gt; Flood Warning &gt; Flood Alert.</div>
-<div id="f-list"></div>
-<h3 style="margin:22px 0 8px;font-size:15px">Market playbook — who to contact</h3>
-<div class="sub" style="margin-top:0">General flood-displacement buyers &amp; supply chain. These are market contacts to verify before outreach, <b>not</b> claims about any specific flood above.</div>
-<div class="contacts" id="f-contacts"></div>
-</div>
-
-<div class="subpane" data-sub="fires">
-<div class="cards">
-<div class="card green"><div class="n" id="fire-last" style="font-size:15px;line-height:1.4;padding-top:5px">—</div><div class="l">Last crawl</div></div>
-<div class="card acc"><div class="n" id="fire-total">0</div><div class="l">Live displacement signals</div></div>
-<div class="card red"><div class="n" id="fire-new">0</div><div class="l">New this run</div></div>
-<div class="card amber"><div class="n" id="fire-manual">0</div><div class="l">Reported by team</div></div>
-</div>
-<div class="sub">Any sudden event that forces residents out of their homes — an acute emergency-accommodation trigger. Covers <b>fires</b> (the Grenfell → Building Safety Act lineage) and <b>structural / safety evacuations</b> (cracks, transfer-slab faults, "risk to life", gas — e.g. the Canning Town evacuation of 250+ households). No real-time official feed exists, so this is a <b>news-watch</b> (verbatim, source-linked headlines to qualify — not confirmed demand) plus incidents your team logs by hand when a client calls. Sources: <a href="https://gnews.io/" target="_blank">GNews</a> search, UK.</div>
-<div class="firebox" id="fire-add" style="background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0 16px">
-  <div style="font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">➕ Log an incident (e.g. a client just called)</div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px">
-    <input id="fire-i-title" placeholder="Building / location (e.g. Caxton Works, Canning Town E16)" style="flex:2;min-width:220px">
-    <select id="fire-i-cause" style="flex:0 0 150px;min-width:130px"><option value="structural">Structural / safety</option><option value="fire">Fire</option><option value="gas">Gas / explosion</option><option value="eviction">Eviction / closure</option><option value="flood">Flood</option><option value="other">Other</option></select>
-    <input id="fire-i-hh" placeholder="Households (e.g. 250+)" style="flex:0 0 130px;min-width:110px">
-    <input id="fire-i-src" placeholder="Source / link (optional)" style="flex:1;min-width:160px">
-    <input id="fire-i-note" placeholder="Note (who called, what's needed…)" style="flex:2;min-width:220px">
-    <button type="button" class="btn p" id="fire-i-add">Add incident</button>
+<header class="top">
+ <div class="top-in">
+  <div class="brand">Sales IQ<small>TheSqua.re</small></div>
+  <nav class="tabs" role="tablist">
+   <button role="tab" id="tab-leads" aria-selected="true" data-view="leads">Leads</button>
+   <button role="tab" id="tab-pipeline" aria-selected="false" data-view="pipeline">Pipeline<span class="count num" id="pl-count">0</span></button>
+  </nav>
+  <div class="top-right">
+   <span class="crawl" id="crawl">Loading…</span>
+   <label class="me">You are <select id="me-sel" aria-label="Who you are"><option value="">choose…</option></select></label>
+   <button class="btn" id="log-btn" type="button">Log incident</button>
   </div>
-</div>
-<div id="fire-list"></div>
-</div>
+ </div>
+</header>
 
-<div class="subpane" data-sub="tenders">
-<div class="cards">
-<div class="card green"><div class="n" id="t-last" style="font-size:15px;line-height:1.4;padding-top:5px">—</div><div class="l">Last crawl</div></div>
-<div class="card acc"><div class="n" id="t-total">0</div><div class="l">Accommodation notices</div></div>
-<div class="card amber"><div class="n" id="t-open">0</div><div class="l">Open tenders</div></div>
-<div class="card green"><div class="n" id="t-awarded">0</div><div class="l">Awarded (competitor intel)</div></div>
-<div class="card red"><div class="n" id="t-new">0</div><div class="l">New this run</div></div>
-</div>
-<div class="sub">Source: <a href="https://www.find-tender.service.gov.uk/" target="_blank">Find a Tender Service</a> OCDS API (Open Government Licence). Notices are filtered client-side to accommodation keywords / CPV codes — each lead shows the verbatim matched term(s). No inferred data.</div>
-<div class="filters">
-<input id="tq" placeholder="Search title, buyer, locality…">
-<select id="t-stage"><option value="">All stages</option><option>Open tender</option><option>Preliminary / market engagement</option><option>Awarded</option></select>
-</div>
-<div id="t-list"></div>
-</div>
-</section>
+<main>
+ <div id="notices"></div>
 
-<section class="pane" data-pane="corp">
-<h1>Corp Sales / TMC</h1>
-<div class="sub">Trigger-based corporate &amp; relocation intelligence, routed to the account owner.</div>
-<div class="subnav">
-<button data-sub="hq" class="active">London HQ moves</button>
-<button data-sub="ukmoves">UK ex-London moves</button>
-<button data-sub="infra">UK infrastructure wins</button>
-<button data-sub="prospects">Prospect triggers</button>
-</div>
-<div class="subpane active" data-sub="hq">
-<div class="cards">
-<div class="card green"><div class="n" id="hq-last" style="font-size:15px;line-height:1.4;padding-top:5px">—</div><div class="l">Last crawl</div></div>
-<div class="card acc"><div class="n" id="hq-proj">0</div><div class="l">London projects (verified)</div></div>
-<div class="card amber"><div class="n" id="hq-news">0</div><div class="l">News signals</div></div>
-<div class="card red"><div class="n" id="hq-new">0</div><div class="l">New this run</div></div>
-</div>
-<div class="sub">Companies with a London accommodation-demand signal — employees, relocations or project teams — <b>including companies not in your tracker</b>. Two streams: <b>verified</b> London public-contract awards (<a href="https://www.find-tender.service.gov.uk/" target="_blank">Find a Tender</a>, ≥ £1m, winner mobilises a team) and a <b>news-watch</b> of HQ moves / office openings (global news search — headlines are verbatim, source-linked signals to qualify, not confirmed demand).</div>
-<div class="filters"><input id="hqq" placeholder="Search company, project, publisher…"></div>
-<h3 style="margin:14px 0 8px;font-size:15px">🏗️ London public projects <span style="color:var(--mut);font-weight:400;font-size:12.5px">— verified, Find a Tender awards delivered in London</span></h3>
-<div id="hq-proj-list"></div>
-<h3 style="margin:22px 0 8px;font-size:15px">📰 News signals <span style="color:var(--mut);font-weight:400;font-size:12.5px">— HQ moves &amp; London office openings · qualify before outreach</span></h3>
-<div id="hq-news-list"></div>
-</div>
-<div class="subpane" data-sub="ukmoves">
-<div class="cards">
-<div class="card green"><div class="n" id="uk-last" style="font-size:15px;line-height:1.4;padding-top:5px">—</div><div class="l">Last crawl</div></div>
-<div class="card acc"><div class="n" id="uk-proj">0</div><div class="l">UK projects (verified)</div></div>
-<div class="card amber"><div class="n" id="uk-news">0</div><div class="l">News signals</div></div>
-<div class="card red"><div class="n" id="uk-new">0</div><div class="l">New this run</div></div>
-</div>
-<div class="sub">Same accommodation-demand signal as London HQ moves, but for the <b>rest of the UK (excluding London)</b> — employees, relocations or project teams, <b>including companies not in your tracker</b>. <b>Verified</b> non-London public-contract awards (<a href="https://www.find-tender.service.gov.uk/" target="_blank">Find a Tender</a>, ≥ £1m) plus a UK-wide <b>news-watch</b> of HQ moves / office openings (global news search, London filtered out — headlines are verbatim signals to qualify).</div>
-<div class="filters"><input id="ukq" placeholder="Search company, project, location, publisher…"></div>
-<h3 style="margin:14px 0 8px;font-size:15px">🏗️ UK public projects <span style="color:var(--mut);font-weight:400;font-size:12.5px">— verified, Find a Tender awards delivered outside London</span></h3>
-<div id="uk-proj-list"></div>
-<h3 style="margin:22px 0 8px;font-size:15px">📰 News signals <span style="color:var(--mut);font-weight:400;font-size:12.5px">— UK HQ moves &amp; office openings · qualify before outreach</span></h3>
-<div id="uk-news-list"></div>
-</div>
-<div class="subpane" data-sub="infra">
-<div class="cards">
-<div class="card green"><div class="n" id="i-last" style="font-size:15px;line-height:1.4;padding-top:5px">—</div><div class="l">Last crawl</div></div>
-<div class="card acc"><div class="n" id="i-total">0</div><div class="l">Large infra awards</div></div>
-<div class="card red"><div class="n" id="i-new">0</div><div class="l">New this run</div></div>
-</div>
-<div class="sub">Source: <a href="https://www.find-tender.service.gov.uk/" target="_blank">Find a Tender Service</a> award notices (OGL). Large construction / civil-engineering / rail contract awards (≥ £10m) — the winning contractor mobilises a workforce, a signal for corporate &amp; relocation accommodation. Buyer, winner and value are verbatim from FTS.</div>
-<div class="filters"><input id="iq" placeholder="Search project, buyer, contractor…"></div>
-<div id="i-list"></div>
-</div>
-<div class="subpane" data-sub="prospects">
-<div class="cards">
-<div class="card green"><div class="n" id="p-last" style="font-size:15px;line-height:1.4;padding-top:5px">—</div><div class="l">Last crawl</div></div>
-<div class="card acc"><div class="n" id="p-total">0</div><div class="l">Account matches</div></div>
-<div class="card red"><div class="n" id="p-new">0</div><div class="l">New this run</div></div>
-<div class="card"><div class="n" id="p-roster">0</div><div class="l">Accounts monitored</div></div>
-</div>
-<div class="sub">Your Salesforce roster cross-matched against <a href="https://www.find-tender.service.gov.uk/" target="_blank">Find a Tender</a> award winners. When one of your accounts wins a public contract, its team mobilises — a warm, verifiable reason to talk. Winner names are verbatim from FTS; account &amp; owner from your Salesforce report. <b>Nothing is inferred.</b></div>
-<div class="filters"><input id="pq" placeholder="Search account, owner, buyer, contract…"><select id="powner"><option value="">All owners</option></select></div>
-<div id="p-list"></div>
-</div>
-</section>
+ <!-- ===== Leads ===== -->
+ <section id="view-leads">
+  <p class="summary" id="summary">Loading leads…</p>
+  <div class="streams" role="group" aria-label="Lead stream" id="streams"></div>
+  <div class="filters">
+   <input type="search" id="q" placeholder="Search company, building, buyer, place…" aria-label="Search leads">
+   <select id="f-src" aria-label="Source"></select>
+   <select id="f-lvl" aria-label="Confidence">
+    <option value="">Any confidence</option>
+    <option value="EXPLICIT" title="The source text names accommodation">Explicit</option>
+    <option value="MOBILISATION" title="A team or residents have to move">Mobilisation</option>
+    <option value="HINT" title="Worth qualifying before outreach">Hint</option>
+   </select>
+   <select id="f-tstage" aria-label="Tender stage" hidden>
+    <option value="">Any tender stage</option>
+    <option>Open tender</option><option>Preliminary / market engagement</option><option>Closed</option><option>Awarded</option>
+   </select>
+   <label class="check"><input type="checkbox" id="f-new"> New only</label>
+   <label class="check"><input type="checkbox" id="f-unas"> Unassigned only</label>
+   <select id="f-sort" aria-label="Sort">
+    <option value="best">Strongest first</option>
+    <option value="date">Newest first</option>
+    <option value="value">Highest value</option>
+   </select>
+  </div>
+  <div class="list" id="list"><div class="loading">Loading leads…</div></div>
+  <div class="pager" id="pager"></div>
+ </section>
+
+ <!-- ===== Pipeline ===== -->
+ <section id="view-pipeline" hidden>
+  <p class="summary" id="pl-summary"></p>
+  <div class="stagebar" id="stagebar" role="group" aria-label="Stage"></div>
+  <div class="filters">
+   <input type="search" id="plq" placeholder="Search leads, owners, notes…" aria-label="Search pipeline">
+   <select id="pl-owner" aria-label="Owner"></select>
+   <label class="check"><input type="checkbox" id="pl-open"> Has open follow-ups</label>
+  </div>
+  <div class="list" id="pl-list"></div>
+  <div class="pager" id="pl-pager"></div>
+ </section>
+
+ <p class="foot" id="foot"></p>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Lead details" aria-hidden="true">
+ <div class="d-head"><span id="d-crumb"></span><button class="btn quiet" type="button" id="d-close" aria-label="Close details">Close</button></div>
+ <div class="d-body" id="d-body" tabindex="-1"></div>
+</aside>
+
+<dialog id="log-dlg">
+ <form class="dlg" method="dialog" id="log-form">
+  <h2>Log a displacement incident</h2>
+  <p>For a fire, structural fault, eviction or flood the team has heard about, for example when a client calls. It goes on the Leads list as a mobilisation signal.</p>
+  <label class="field">Building or location<input type="text" id="li-title" required placeholder="Caxton Works, Canning Town E16"></label>
+  <div class="two">
+   <label class="field">Cause<select id="li-cause"><option value="structural">Structural / safety</option><option value="fire">Fire</option><option value="gas">Gas / explosion</option><option value="eviction">Eviction / closure</option><option value="flood">Flood</option><option value="other">Other</option></select></label>
+   <label class="field">Households affected<input type="text" id="li-hh" placeholder="250+"></label>
+  </div>
+  <label class="field">Source link (optional)<input type="url" id="li-src" placeholder="https://"></label>
+  <label class="field">Note<textarea id="li-note" rows="3" placeholder="Who called, what they need, by when"></textarea></label>
+  <div class="dlg-actions"><button class="btn" value="cancel" type="button" id="li-cancel">Cancel</button><button class="btn primary" type="submit" id="li-save">Add incident</button></div>
+ </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-const DATA = __DATA__;
-const FLOODS = __FLOODS__;
-const TENDERS = __TENDERS__;
-const CORP_INFRA = __CORP_INFRA__;
-const PROSPECTS = __PROSPECTS__;
-const HQMOVES = __HQMOVES__;
-const UKMOVES = __UKMOVES__;
-let FIRES = __FIRES__ || {generated_at:"",count:0,news_count:0,manual_count:0,new:[],items:[]};
-const CHANGELOG = __CHANGELOG__;
-const SALESPEOPLE = (typeof __SALESPEOPLE__!=="undefined"&&__SALESPEOPLE__)||[];
-let TRACKING = (typeof __TRACKING__!=="undefined"&&__TRACKING__)||{};
-const STAGES = (typeof __STAGES__!=="undefined"&&__STAGES__)||["New","Assigned","Qualified","Contacted","Proposal","Negotiation","Won","Lost","On hold"];
-
-// ===== Lead workflow: assign · stage · time-stamped comments (chatter) =====
-function akey(board,id){return board+"::"+String(id);}
-function stgCls(s){return "stg-"+String(s||"New").replace(/[^A-Za-z]/g,"");}
-function fmtTs(ts){try{const d=new Date(ts);return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+" "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});}catch(e){return ts||"";}}
-// --- browser-remembered identity (no login on this dashboard) ---
-function getMe(){try{return JSON.parse(localStorage.getItem("siq_me")||"null");}catch(e){return null;}}
-function setMe(o){try{o?localStorage.setItem("siq_me",JSON.stringify(o)):localStorage.removeItem("siq_me");}catch(e){}}
-function requireMe(){const me=getMe();if(!me||!me.name){alert("Select who you are (top of the page) before assigning, changing a stage or posting a note.");const s=document.getElementById("me-sel");if(s)s.focus();return null;}return me;}
-// --- sub-renderers (read from TRACKING) ---
-function assignInner(board,id){
-  const rec=TRACKING[akey(board,id)]||{};
-  if(rec.email) return `<span class="stg stg-Assigned" style="border:none">${esc(rec.name||rec.email)}</span> <button type="button" class="btn s unassign" style="padding:2px 8px">unassign</button>`;
-  if(!SALESPEOPLE.length) return `<span style="color:var(--mut);font-size:12px">salesperson list unavailable</span>`;
-  const opts=SALESPEOPLE.map(p=>`<option value="${esc(p.email)}" data-name="${esc(p.name)}">${esc(p.name)}</option>`).join("");
-  return `<select class="asel"><option value="">Assign to…</option>${opts}</select> <button type="button" class="btn s abtn" style="padding:2px 8px">Assign</button>`;
-}
-function stageSelHTML(board,id){
-  const stage=(TRACKING[akey(board,id)]||{}).stage||"New";
-  return `<select class="stage-sel stg ${stgCls(stage)}">${STAGES.map(s=>`<option${s===stage?" selected":""}>${esc(s)}</option>`).join("")}</select>`;
-}
-function fuHTML(f){
-  const done=f.done?` · done ${esc(fmtTs(f.done_ts))}`:"";
-  return `<div class="fu${f.done?" done":""}" data-fid="${esc(f.id)}">`+
-    `<input type="checkbox" class="fu-check"${f.done?" checked":""} title="Mark done">`+
-    `<div class="fu-body"><div class="fu-text">${esc(f.text)}</div>`+
-    `<div class="fu-meta"><b>${esc(f.by||"—")}</b> · ${esc(fmtTs(f.ts))}${done}</div></div></div>`;
-}
-function followupsHTML(board,id){
-  const fs=(TRACKING[akey(board,id)]||{}).followups||[];
-  const open=fs.filter(f=>!f.done).length;
-  const list=fs.length?fs.slice().sort((a,b)=>(a.done-b.done)||String(a.ts).localeCompare(String(b.ts))).map(fuHTML).join("")
-    :'<div class="fu-empty">No follow-ups yet. Add one below — each is its own line item.</div>';
-  return `<div class="fu-head">Follow-ups — ${open} open / ${fs.length} total</div><div class="fu-list">${list}</div>`+
-    `<div class="fu-add"><input class="fu-text-in" placeholder="Add a follow-up… (timestamp &amp; your name are added automatically)">`+
-    `<button type="button" class="btn p fu-post">Add follow-up</button></div>`;
-}
-function leadToolsInner(board,id){
-  const fs=(TRACKING[akey(board,id)]||{}).followups||[];
-  const open=fs.filter(f=>!f.done).length;
-  return `<div class="lt-row"><span class="lab">Owner</span><span class="assign-slot">${assignInner(board,id)}</span>`+
-    `<span class="lab">Stage</span>${stageSelHTML(board,id)}`+
-    `<button type="button" class="cmt-toggle">✅ Follow-ups (${open} open${fs.length?" / "+fs.length:""})</button></div>`+
-    `<div class="chatter">${followupsHTML(board,id)}</div>`;
-}
-function leadTools(board,id,title){
-  if(!board||id==null||id==="") return "";
-  return `<div class="leadtools" data-akey="${esc(akey(board,id))}" data-board="${esc(board)}" data-id="${esc(String(id))}" data-title="${esc((title||'').slice(0,160))}">${leadToolsInner(board,id)}</div>`;
-}
-function refreshLead(board,id){
-  const k=akey(board,id);
-  document.querySelectorAll(".leadtools").forEach(el=>{if(el.dataset.akey===k) el.innerHTML=leadToolsInner(board,id);});
-  if(typeof pipelineDraw==="function") pipelineDraw();
-}
-async function apiPost(url,body){
-  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error((j&&j.error)||("HTTP "+r.status));
-  return j;
-}
-async function doAssign(board,id,title,email,name){const me=requireMe();if(!me)return;
-  try{const j=await apiPost("/api/allocate",{board,lead_id:id,title,email,name,by:me.name});TRACKING[akey(board,id)]=j.record;refreshLead(board,id);}catch(e){alert(e.message);}}
-async function doUnassign(board,id){const me=requireMe();if(!me)return;
-  try{await apiPost("/api/unallocate",{board,lead_id:id});const k=akey(board,id);const r=TRACKING[k];if(r){r.name="";r.email="";if(r.stage==="Assigned")r.stage="New";if(r.stage==="New"&&!(r.comments||[]).length)delete TRACKING[k];}refreshLead(board,id);}catch(e){alert(e.message);}}
-async function doStage(board,id,title,stage){const me=requireMe();if(!me){refreshLead(board,id);return;}
-  try{const j=await apiPost("/api/stage",{board,lead_id:id,title,stage,by:me.name});TRACKING[akey(board,id)]=j.record;refreshLead(board,id);
-    if(stage==="Disqualified") disqualifyLive(board,id);
-  }catch(e){alert(e.message);refreshLead(board,id);}}
-function _ensureRec(board,id,title){const k=akey(board,id);return TRACKING[k]||(TRACKING[k]={board,lead_id:String(id),title:title||"",name:"",email:"",stage:"New",followups:[]});}
-async function doFollowup(board,id,title,text){const me=requireMe();if(!me)return;
-  try{const j=await apiPost("/api/followup",{board,lead_id:id,title,text,by:me.name});
-    const rec=_ensureRec(board,id,title);rec.followups=rec.followups||[];rec.followups.push(j.item);rec.updated=j.item.ts;
-    refreshLead(board,id);
-  }catch(e){alert(e.message);}}
-async function doToggle(board,id,fid,done){const me=requireMe();if(!me){refreshLead(board,id);return;}
-  try{const j=await apiPost("/api/followup/toggle",{board,lead_id:id,item_id:fid,done,by:me.name});
-    const rec=TRACKING[akey(board,id)];if(rec){const it=(rec.followups||[]).find(f=>String(f.id)===String(fid));if(it){it.done=j.item.done;it.done_ts=j.item.done_ts;}}
-    refreshLead(board,id);
-  }catch(e){alert(e.message);refreshLead(board,id);}}
-// --- delegated handlers (work on cards and pipeline rows alike) ---
-document.addEventListener("click",e=>{
-  const tog=e.target.closest(".cmt-toggle");
-  if(tog){const box=tog.closest(".leadtools");const ch=box&&box.querySelector(".chatter");if(ch)ch.classList.toggle("hidden");return;}
-  const ab=e.target.closest(".abtn");
-  if(ab){const box=ab.closest(".leadtools");const sel=box.querySelector(".asel");
-    if(!sel||!sel.value){alert("Pick a person to assign");return;}
-    const name=sel.options[sel.selectedIndex].getAttribute("data-name")||"";
-    doAssign(box.dataset.board,box.dataset.id,box.dataset.title||"",sel.value,name);return;}
-  const ub=e.target.closest(".unassign");
-  if(ub){const box=ub.closest(".leadtools");doUnassign(box.dataset.board,box.dataset.id);return;}
-  const post=e.target.closest(".fu-post");
-  if(post){const box=post.closest(".leadtools");const ti=box.querySelector(".fu-text-in");
-    const txt=(ti.value||"").trim();if(!txt){ti.focus();return;}
-    doFollowup(box.dataset.board,box.dataset.id,box.dataset.title||"",txt);return;}
-});
-document.addEventListener("change",e=>{
-  const ss=e.target.closest(".stage-sel");
-  if(ss){const box=ss.closest(".leadtools");doStage(box.dataset.board,box.dataset.id,box.dataset.title||"",ss.value);return;}
-  const fc=e.target.closest(".fu-check");
-  if(fc){const box=fc.closest(".leadtools");const fu=fc.closest(".fu");doToggle(box.dataset.board,box.dataset.id,fu.dataset.fid,fc.checked);}
-});
-// let people press Enter in the follow-up text box to add it
-document.addEventListener("keydown",e=>{
-  if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("fu-text-in")){e.preventDefault();
-    const box=e.target.closest(".leadtools");const txt=(e.target.value||"").trim();
-    if(txt)doFollowup(box.dataset.board,box.dataset.id,box.dataset.title||"",txt);}
-});
-const S={D:"DECANT REFERENCED IN DECISION",A:"ACCOMMODATION SIGNAL IN DECISION",R:"OCCUPANCY-RISK SIGNAL",N:"NO DECANT SIGNAL FOUND",U:"DECISION TEXT NOT YET SCANNED"};
-const badge=s=>s===S.D?"b-decant":s===S.A?"b-accom":s===S.R?"b-risk":s===S.N?"b-none":"b-unscanned";
-const pcls=p=>"prio-"+(p||"Unrated").replace(/[^A-Za-z]/g,"");
-
-// ===== Disqualified leads: hidden from the signal boards + counts, kept in Pipeline =====
-function isDisq(board,id){const r=TRACKING[akey(board,id)];return !!(r&&r.stage==="Disqualified");}
-// pristine copies BEFORE filtering, so the Pipeline tab can still list disqualified leads
-const RAWLEADS={
-  decant:(DATA&&DATA.cases)?DATA.cases.slice():[],
-  floods:(FLOODS&&FLOODS.leads)?FLOODS.leads.slice():[],
-  tenders:(TENDERS&&TENDERS.leads)?TENDERS.leads.slice():[],
-  infra:(CORP_INFRA&&CORP_INFRA.leads)?CORP_INFRA.leads.slice():[],
-  prospects:(PROSPECTS&&PROSPECTS.leads)?PROSPECTS.leads.slice():[],
-  hq:(HQMOVES&&HQMOVES.projects)?HQMOVES.projects.slice():[],
-  uk:(UKMOVES&&UKMOVES.projects)?UKMOVES.projects.slice():[],
-  fires:(FIRES&&FIRES.items)?FIRES.items.slice():[],
+"use strict";
+// ======================================================================
+// Sales IQ dashboard. Loads the crawl datasets from the JSON API after the
+// page renders, merges them into one lead list, and renders one page of rows
+// at a time. Lead actions (assign, stage, follow-ups) live in a single drawer.
+// ======================================================================
+const API = {
+  cases: "/api/cases.json", floods: "/api/floods.json", tenders: "/api/tenders.json",
+  infra: "/api/corp_infra.json", prospects: "/api/prospects.json", hq: "/api/hq.json",
+  uk: "/api/ukmoves.json", fires: "/api/fires.json", pipeline: "/api/pipeline.json",
+  people: "/api/salespersons.json",
+  sponsors: "/api/sponsors.json", regen: "/api/regen.json", nsip: "/api/nsip.json", weather: "/api/weather.json",
+  events: "/api/events.json", acctnews: "/api/acctnews.json", chmoves: "/api/chmoves.json",
 };
-(function(){
-  const f=(arr,b,k)=>arr.filter(x=>!isDisq(b,x[k]));
-  if(DATA&&DATA.cases){DATA.cases=f(DATA.cases,"decant","slug");DATA.case_count=DATA.cases.length;}
-  if(FIRES&&FIRES.items){FIRES.items=f(FIRES.items,"fires","id");if(typeof FIRES.count==="number")FIRES.count=FIRES.items.length;}
-  if(FLOODS&&FLOODS.leads){FLOODS.leads=f(FLOODS.leads,"floods","id");if(typeof FLOODS.count==="number")FLOODS.count=FLOODS.leads.length;}
-  if(TENDERS&&TENDERS.leads){TENDERS.leads=f(TENDERS.leads,"tenders","id");if(typeof TENDERS.count==="number")TENDERS.count=TENDERS.leads.length;}
-  if(CORP_INFRA&&CORP_INFRA.leads){CORP_INFRA.leads=f(CORP_INFRA.leads,"infra","id");if(typeof CORP_INFRA.count==="number")CORP_INFRA.count=CORP_INFRA.leads.length;}
-  if(PROSPECTS&&PROSPECTS.leads){PROSPECTS.leads=f(PROSPECTS.leads,"prospects","id");if(typeof PROSPECTS.count==="number")PROSPECTS.count=PROSPECTS.leads.length;}
-  if(HQMOVES&&HQMOVES.projects){HQMOVES.projects=f(HQMOVES.projects,"hq","id");}
-  if(UKMOVES&&UKMOVES.projects){UKMOVES.projects=f(UKMOVES.projects,"uk","id");}
-})();
-// board -> [dataset object, list key, id field, primary count element] for live disqualify
-const DISQ_MAP={floods:[FLOODS,"leads","id","f-total"],tenders:[TENDERS,"leads","id","t-total"],
-  infra:[CORP_INFRA,"leads","id","i-total"],prospects:[PROSPECTS,"leads","id","p-total"],
-  hq:[HQMOVES,"projects","id","hq-proj"],uk:[UKMOVES,"projects","id","uk-proj"],decant:[DATA,"cases","slug","c-total"],
-  fires:[FIRES,"items","id","fire-total"]};
-function hideCardByAkey(k){document.querySelectorAll(".leadtools").forEach(el=>{if(el.dataset.akey!==k)return;
-  const card=el.closest(".fcard");if(card){card.style.display="none";return;}
-  const det=el.closest("tr.detail");if(det){det.style.display="none";if(det.previousElementSibling)det.previousElementSibling.style.display="none";}});}
-function disqualifyLive(board,id){
-  const m=DISQ_MAP[board];
-  if(m){const obj=m[0],key=m[1],idf=m[2],cntId=m[3];
-    if(obj&&obj[key]){const i=obj[key].findIndex(x=>String(x[idf])===String(id));if(i>=0)obj[key].splice(i,1);
-      if(board==="decant")DATA.case_count=DATA.cases.length; else if(typeof obj.count==="number")obj.count=obj[key].length;
-      const ce=document.getElementById(cntId);if(ce)ce.textContent=String(obj[key].length);}}
-  const se=document.getElementById("s-total");if(se){const n=parseInt(se.textContent,10);if(!isNaN(n))se.textContent=String(Math.max(0,n-1));}
-  hideCardByAkey(akey(board,id));
-}
-const cases=DATA.cases;
-const SRC_FTT="First-tier Tribunal (GOV.UK)", SRC_UT="Upper Tribunal (Lands Chamber)";
-const src=c=>c.source||SRC_FTT;
-const srcBadge=c=>src(c)===SRC_UT?'<span class="badge b-ut">UT APPEAL</span>':'';
-
-const GROUPS=[
- {id:"g-decant",label:"Decant",terms:["decant"]},
- {id:"g-accom",label:"Accommodation",terms:["temporary accommodation","alternative accommodation","emergency accommodation","rehousing","evacuation"]},
- {id:"g-risk",label:"Occupancy risk",terms:["prohibition notice","vacate","waking watch","hotel","uninhabitable"]}
+const DEFAULT_STAGES = ["New","Assigned","Qualified","Contacted","Proposal","Negotiation","Won","Lost","On hold","Disqualified"];
+const STREAMS = [
+  { id: "", label: "All leads" },
+  { id: "housing", label: "Housing & emergency" },
+  { id: "corporate", label: "Corporate & projects" },
+  { id: "accounts", label: "Your accounts" },
 ];
-const HL=/(decant\w*|temporary\s+accommodation|alternative\s+accommodation|emergency\s+accommodation|re-?hous\w+|evacuat\w+|prohibition\s+notice|vacat\w+|waking\s+watch|hotels?\b|uninhabitable)/gi;
-const HLDATE=/(\b\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+20\d{2}\b|£\s?[\d,]+(?:\.\d{2})?)/g;
+const SOURCES = {
+  decant:   { label: "Tribunal decant",     stream: "housing" },
+  regen:    { label: "Estate regeneration", stream: "housing" },
+  floods:   { label: "Flood warning",       stream: "housing" },
+  weather:  { label: "Severe weather",      stream: "housing" },
+  fires:    { label: "Displacement",        stream: "housing" },
+  tenders:  { label: "Public tender",       stream: "housing" },
+  sponsors: { label: "New visa sponsor",    stream: "corporate" },
+  infra:    { label: "Infrastructure win",  stream: "corporate" },
+  nsip:     { label: "National infrastructure", stream: "corporate" },
+  projects: { label: "Contract award",      stream: "corporate" },
+  news:     { label: "Company news",        stream: "corporate" },
+  events:   { label: "Production / event",  stream: "corporate" },
+  prospects:{ label: "Account win",         stream: "accounts" },
+  acctnews: { label: "Account news",        stream: "accounts" },
+  chmoves:  { label: "Office move",         stream: "accounts" },
+};
+// board (tracking key prefix, matches the backend) -> label for the pipeline
+const BOARD_LABEL = { decant: "Tribunal decant", floods: "Flood warning", fires: "Displacement", tenders: "Public tender",
+  infra: "Infrastructure win", prospects: "Account win", hq: "London", uk: "UK", sponsors: "New visa sponsor",
+  regen: "Estate regeneration", nsip: "National infrastructure", weather: "Severe weather", events: "Production / event",
+  acctnews: "Account news", chmoves: "Office move" };
+const LEVEL_WORD = { EXPLICIT: "Explicit", MOBILISATION: "Mobilisation", HINT: "Hint" };
+const LEVEL_RANK = { EXPLICIT: 0, MOBILISATION: 1, HINT: 2 };
+const HASH_SOURCE = { "decant-housing": "decant", floods: "floods", fires: "fires", tenders: "tenders",
+  infra: "infra", hq: "projects", ukmoves: "projects", prospects: "prospects", sponsors: "sponsors", regen: "regen",
+  nsip: "nsip", weather: "weather", events: "events", acctnews: "acctnews", chmoves: "chmoves" };
 
-const esc=t=>String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-function hl(t){return esc(t).replace(HL,'<mark>$1</mark>').replace(HLDATE,'<mark class="d8">$1</mark>');}
+let D = {};            // raw datasets
+let LEADS = [];        // normalised leads
+let BYKEY = new Map();
+let TRACKING = {};     // "board::id" -> workflow record
+let STAGES = DEFAULT_STAGES;
+let PEOPLE = [];
+const UI = { view: "leads", stream: "", page: 1, size: 25, plPage: 1, plStage: "", open: null };
 
-function counts(){
-  try{const g=new Date(DATA.generated_at);
-    document.getElementById("c-last").innerHTML=g.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+"<br>"+g.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
-  }catch(e){document.getElementById("c-last").textContent=DATA.generated_at||"—";}
-  document.getElementById("c-total").textContent=cases.length;
-  document.getElementById("c-new").textContent=(DATA.new_in_this_run||[]).filter(x=>!String(x).startsWith("baseline")).length;
-  document.getElementById("c-upd").textContent=(DATA.updated_in_this_run||[]).length;
-  document.getElementById("c-decant").textContent=cases.filter(c=>c.decant.status===S.D).length;
-  document.getElementById("c-accom").textContent=cases.filter(c=>c.decant.status===S.A).length;
-  document.getElementById("c-none").textContent=cases.filter(c=>c.decant.status===S.N).length;
+// ---------- small helpers ----------
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const safeUrl = u => /^https?:\/\//i.test(String(u || "")) ? String(u) : "";
+const akey = (board, id) => board + "::" + String(id);
+function fmtDate(s, withTime) {
+  if (!s) return "";
+  const d = new Date(s); if (isNaN(d)) return String(s).slice(0, 10);
+  const o = { day: "numeric", month: "short" };
+  if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
+  let out = d.toLocaleDateString("en-GB", o);
+  if (withTime) out += " " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return out;
 }
-function opts(id,vals){const el=document.getElementById(id);[...new Set(vals)].sort().forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;el.appendChild(o)})}
-opts("f-status",cases.map(c=>c.decant.status));
-opts("f-sub",cases.map(c=>c.sub_category));
-opts("f-prio",cases.map(c=>c.priority.value));
-opts("f-source",cases.map(src));
-
-function evidenceHTML(c){
-  const ev=c.decant.evidence||{};
-  let html="";
-  const dates=c.decant.dates_in_evidence||[];
-  if(dates.length) html+=`<div class="datebar"><b>Dates appearing in the evidence:</b> ${dates.map(esc).join(" · ")} <span style="color:var(--mut)">(verbatim from decision text — check the quotes below for context)</span></div>`;
-  GROUPS.forEach(g=>{
-    const present=g.terms.filter(t=>ev[t]&&ev[t].length);
-    if(!present.length) return;
-    const chips=present.map(t=>`<span>${esc(t)} × ${ev[t].length}</span>`).join("");
-    let quotes="";
-    present.forEach(t=>{ev[t].forEach(s=>{
-      quotes+=`<div class="quote">${hl(s)}<span class="t">matched term: ${esc(t)}</span></div>`;
-    })});
-    html+=`<div class="ev-group ${g.id}"><div class="ev-head"><span class="dot"></span>${g.label} evidence<span class="termchip">${chips}</span></div>${quotes}
-<div class="note">Quotes are verbatim extracts from the official decision text. Terms like “vacate” can be procedural (e.g. a <i>hearing</i> was vacated) — read the context before acting.</div></div>`;
-  });
-  if(!html) html=`<div class="clean"><b>✓</b> Decision text scanned — no decant, accommodation or occupancy-risk keywords found. This is a verified result, not missing data.</div>`;
-  return html;
+function money(a, cur) {
+  if (a == null || a === "" || isNaN(a)) return "";
+  const n = Number(a), sym = (!cur || cur === "GBP") ? "£" : cur + " ";
+  if (n >= 1e9) return sym + (n / 1e9).toFixed(1).replace(/\.0$/, "") + "bn";
+  if (n >= 1e6) return sym + (n / 1e6).toFixed(1).replace(/\.0$/, "") + "m";
+  if (n >= 1e3) return sym + Math.round(n / 1e3) + "k";
+  return sym + n.toLocaleString("en-GB");
 }
+function moneyFull(a, cur) { return a == null ? "" : ((!cur || cur === "GBP") ? "£" : cur + " ") + Number(a).toLocaleString("en-GB"); }
+function hash36(s) { let h = 5381; s = String(s || ""); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+function getMe() { try { return JSON.parse(localStorage.getItem("siq_me") || "null"); } catch (e) { return null; } }
+function setMe(o) { try { o ? localStorage.setItem("siq_me", JSON.stringify(o)) : localStorage.removeItem("siq_me"); } catch (e) {} }
+let toastT;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
-function infoHTML(c){
-  const att=(c.attachments||[]).map((u,j)=>`<a class="btn s" href="${u}" target="_blank">📄 Decision PDF${c.attachments.length>1?" "+(j+1):""}</a>`).join("");
-  const changed=(c.changed_fields||[]).length?`<div class="kv"><div class="k">Changed</div><div class="v">${c.changed_fields.map(esc).join(", ")}</div></div>`:"";
-  const isUT=src(c)===SRC_UT;
-  const addr=c.address_hint?`<div class="k">Address</div><div class="v">${esc(c.address_hint)}</div>`:"";
-  return `<div class="info"><h3>Case information</h3>
-  <div class="kv">
-   <div class="k">Source</div><div class="v">${esc(src(c))}</div>
-   <div class="k">${isUT?"Neutral citation":"Case ref"}</div><div class="v">${(c.case_refs||[]).map(esc).join("<br>")||"see source page"}</div>
-   <div class="k">Sub-category</div><div class="v">${esc(c.sub_category||"—")}</div>
-   ${addr}
-   <div class="k">${isUT?"Handed down":"Decided"}</div><div class="v">${esc(c.decision_date||"—")}</div>
-   <div class="k">${isUT?"Published":"GOV.UK listed"}</div><div class="v">${esc((c.public_timestamp||"—").slice(0,10))}</div>
-   <div class="k">First seen</div><div class="v">${esc((c.first_seen||"—").slice(0,10))}</div>
-   <div class="k">Priority</div><div class="v ${pcls(c.priority.value)}">${esc(c.priority.value)}</div>
-   <div class="k">Priority source</div><div class="v">${esc(c.priority.source)}</div>
-  </div>${changed}
-  <div class="btns"><a class="btn p" href="${c.url}" target="_blank">${isUT?"View judgment ↗":"View on GOV.UK ↗"}</a>${isUT?"":att}</div>${leadTools("decant",c.slug,c.title)}</div>`;
+// ---------- accommodation helpers (verbatim matching, no inference) ----------
+const ACCOM_RE = /(temporary accommodation|alternative accommodation|emergency accommodation|serviced apartments?|worker accommodation|workforce accommodation|decant\w*|re-?housing|relocation|relocating|displaced|displacement|evacuat\w+|hotels?|hostels?|lodging|accommodation|housing)/gi;
+const NEWS_RE = /(office|headquarters|\bhq\b|relocat|expansion|expand|\bopens?\b|opening|new site|premises|campus|\bjobs\b|hires|hiring|invest|move to|moving to|lease|warehouse|distribution centre|new factory)/i;
+function accomHits(t) { const m = String(t || "").match(ACCOM_RE) || []; return [...new Set(m.map(s => s.toLowerCase().replace(/\s+/g, " ")))]; }
+function sizeEstimate(o) {
+  o = o || {};
+  if (o.severity != null) return o.severity === 1 ? "Danger to life: potentially dozens to hundreds of households" : o.severity === 2 ? "Flooding expected: tens of households may need rehousing" : "Flooding possible: early watch, scale unclear";
+  if (o.news) return "Scale unknown until qualified";
+  const v = o.value;
+  if (v == null) return "Scale not stated in the source";
+  if (v < 1e6) return "Smaller contract: a handful of staff on site";
+  if (v < 1e7) return "Small project team: roughly 5–25 people on site";
+  if (v < 5e7) return "Mid-size project: roughly 25–100 people on site";
+  if (v < 2.5e8) return "Large project: roughly 100–400 people on site";
+  return "Major project: 400+ people on site";
 }
-
-function render(){
-  const q=document.getElementById("q").value.toLowerCase();
-  const fs=document.getElementById("f-status").value, fb=document.getElementById("f-sub").value,
-        fp=document.getElementById("f-prio").value, fn=document.getElementById("f-new").value,
-        fsrc=document.getElementById("f-source").value;
-  const tb=document.getElementById("tb"); tb.innerHTML="";
-  cases.filter(c=>{
-    if(q && !(c.title+" "+(c.case_refs||[]).join(" ")+" "+(c.address_hint||"")).toLowerCase().includes(q)) return false;
-    if(fs && c.decant.status!==fs) return false;
-    if(fsrc && src(c)!==fsrc) return false;
-    if(fb && c.sub_category!==fb) return false;
-    if(fp && c.priority.value!==fp) return false;
-    if(fn==="new" && !c.is_new) return false;
-    if(fn==="changed" && !(c.changed_fields||[]).length) return false;
-    return true;
-  }).forEach(c=>{
-    const tr=document.createElement("tr"); tr.className="row";
-    const isNew=c.is_new&&(DATA.new_in_this_run||[]).includes(c.slug);
-    const hasNewDoc=(c.changed_fields||[]).includes("new_document");
-    tr.innerHTML=`<td><span class="chev">▶</span></td><td><b>${esc(c.title)}</b>${srcBadge(c)}${isNew?'<span class="badge b-new">NEW</span>':''}${hasNewDoc?'<span class="badge b-doc">NEW DOCUMENT</span>':''}</td>
-<td>${esc(c.sub_category||"—")}</td><td>${esc(c.decision_date||"—")}</td>
-<td><span class="badge ${badge(c.decant.status)}">${c.decant.status}</span></td>
-<td class="dates">${(c.decant.dates_in_evidence||[]).slice(0,3).map(esc).join("<br>")||"Not stated"}</td>
-<td class="${pcls(c.priority.value)}">${esc(c.priority.value)}</td>`;
-    const dt=document.createElement("tr"); dt.className="detail";
-    dt.innerHTML=`<td colspan="7"><div class="dwrap"><div>${evidenceHTML(c)}</div>${infoHTML(c)}</div></td>`;
-    tr.onclick=()=>{dt.classList.toggle("open");tr.classList.toggle("open-row");};
-    tb.appendChild(tr); tb.appendChild(dt);
-  });
+const S = { D: "DECANT REFERENCED IN DECISION", A: "ACCOMMODATION SIGNAL IN DECISION", R: "OCCUPANCY-RISK SIGNAL", N: "NO DECANT SIGNAL FOUND", U: "DECISION TEXT NOT YET SCANNED" };
+const SRC_UT = "Upper Tribunal (Lands Chamber)";
+const EV_GROUPS = [
+  { label: "Decant", terms: ["decant"] },
+  { label: "Accommodation", terms: ["temporary accommodation", "alternative accommodation", "emergency accommodation", "rehousing", "evacuation"] },
+  { label: "Occupancy risk", terms: ["prohibition notice", "vacate", "waking watch", "hotel", "uninhabitable"] },
+];
+const HL = /(decant\w*|temporary\s+accommodation|alternative\s+accommodation|emergency\s+accommodation|re-?hous\w+|evacuat\w+|prohibition\s+notice|vacat\w+|waking\s+watch|hotels?\b|uninhabitable)/gi;
+const HLDATE = /(\b\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+20\d{2}\b|£\s?[\d,]+(?:\.\d{2})?)/g;
+const hl = t => esc(t).replace(HL, "<mark>$1</mark>").replace(HLDATE, '<mark class="d8">$1</mark>');
+// Same stage rules as the crawler, so older stored data reads correctly too.
+const RAW_STAGE = { planning: "Preliminary / market engagement", planned: "Preliminary / market engagement", active: "Open tender", tender: "Open tender",
+  complete: "Awarded", award: "Awarded", contract: "Awarded", cancelled: "Cancelled", unsuccessful: "Cancelled", withdrawn: "Cancelled" };
+function tenderStage(l) {
+  const known = ["Preliminary / market engagement", "Open tender", "Closed", "Awarded", "Cancelled"];
+  let st = known.includes(l.stage) ? l.stage : (RAW_STAGE[String(l.stage || l.status || "").toLowerCase()] || "Other");
+  if (st === "Open tender" && l.deadline && String(l.deadline).slice(0, 10) < new Date().toISOString().slice(0, 10)) st = "Closed";
+  return st;
 }
-["q","f-status","f-source","f-sub","f-prio","f-new"].forEach(id=>document.getElementById(id).addEventListener("input",render));
-counts(); render();
+// "en01-generating-stations" -> "Generating stations"
+const nsipType = t => { const s = String(t || "").replace(/^[a-z]{2}\d{2}-/i, "").replace(/-/g, " ").trim(); return s ? s[0].toUpperCase() + s.slice(1) : ""; };
+const CAUSE_WORD = { fire: "Fire", structural: "Structural / safety", gas: "Gas incident", flood: "Flood", eviction: "Eviction / closure", other: "Incident" };
 
-// ---- tabs + sub-tabs ----
-function activate(nodes, key, attr){nodes.forEach(n=>n.classList.toggle("active", n.getAttribute(attr)===key));}
-document.querySelectorAll(".tabnav button").forEach(b=>b.addEventListener("click",()=>{
-  const t=b.dataset.tab;
-  document.querySelectorAll(".tabnav button").forEach(x=>x.classList.toggle("active",x===b));
-  document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("active",p.dataset.pane===t));
-  if(t==="emergency") location.hash="";
-}));
-document.querySelectorAll(".pane").forEach(pane=>{
-  const subBtns=pane.querySelectorAll(".subnav button");
-  subBtns.forEach(b=>b.addEventListener("click",()=>{
-    const s=b.dataset.sub;
-    subBtns.forEach(x=>x.classList.toggle("active",x===b));
-    pane.querySelectorAll(".subpane").forEach(sp=>sp.classList.toggle("active",sp.dataset.sub===s));
-  }));
-});
-// deep-links from the email, e.g. #floods, #tenders, #hq, #prospects, #infra
-(function(){
-  const h=(location.hash||"").replace("#","");
-  const map={
-    "decant-housing":["emergency","decant-housing"], floods:["emergency","floods"], fires:["emergency","fires"], tenders:["emergency","tenders"],
-    hq:["corp","hq"], ukmoves:["corp","ukmoves"], infra:["corp","infra"], prospects:["corp","prospects"]
+// ---------- build one lead list from all datasets ----------
+function buildLeads() {
+  const out = [];
+  const add = l => {
+    l.k = akey(l.board, l.id);
+    l.stream = SOURCES[l.src].stream;
+    l.srcLabel = l.srcLabel || SOURCES[l.src].label;
+    l.hay = [l.title, l.sub, l.srcLabel, l.extraSearch || ""].join(" ").toLowerCase();
+    out.push(l);
   };
-  if(!map[h]) return;
-  const [tab,sub]=map[h];
-  const tb=document.querySelector('.tabnav button[data-tab="'+tab+'"]'); if(tb) tb.click();
-  const sb=document.querySelector('.pane[data-pane="'+tab+'"] .subnav button[data-sub="'+sub+'"]'); if(sb) sb.click();
-})();
+  const cases = (D.cases && D.cases.cases) || [];
+  const newCases = new Set(((D.cases && D.cases.new_in_this_run) || []).filter(x => !String(x).startsWith("baseline")));
+  cases.forEach(c => {
+    const st = c.decant && c.decant.status;
+    if (st !== S.D && st !== S.A && st !== S.R) return;   // no-signal cases aren't leads
+    const level = st === S.R ? "HINT" : "EXPLICIT";
+    add({ board: "decant", id: c.slug, src: "decant", raw: c, level, title: c.title,
+      sub: [c.sub_category, c.decision_date ? "decided " + c.decision_date : ""].filter(Boolean).join(", "),
+      date: c.public_timestamp || c.first_seen, isNew: newCases.has(c.slug),
+      value: null, url: c.url, urlLabel: c.source === SRC_UT ? "View judgment" : "View on GOV.UK",
+      why: st === S.D ? "The tribunal decision references a decant: occupants displaced or due to be rehoused."
+        : st === S.A ? "The decision mentions alternative, temporary or emergency accommodation for occupants."
+        : "The decision mentions an occupancy risk (prohibition notice, waking watch, vacating). Read the quotes before acting.",
+      size: "Scale not stated in the decision",
+      tags: [c.source === SRC_UT ? { t: "Upper Tribunal", c: "blue" } : null, (c.changed_fields || []).includes("new_document") ? { t: "New document", c: "warn" } : null].filter(Boolean),
+      extraSearch: (c.case_refs || []).join(" ") + " " + (c.address_hint || "") });
+  });
+  const F = D.floods || {}, fNew = new Set(F.new || []);
+  (F.leads || []).forEach(l => {
+    const sev = l.severity_level || 3;
+    add({ board: "floods", id: l.id, src: "floods", raw: l, level: sev === 3 ? "HINT" : "MOBILISATION", title: l.area,
+      sub: [l.severity, l.county || l.region].filter(Boolean).join(", "), date: l.updated || l.raised, isNew: fNew.has(l.id), value: null,
+      url: "https://check-for-flooding.service.gov.uk/", urlLabel: "Check for flooding",
+      why: "Active " + (l.severity || "flood alert").toLowerCase() + " for " + l.area + ". Homes at risk may be evacuated, which opens an emergency accommodation window.",
+      size: sizeEstimate({ severity: sev }), tags: sev === 1 ? [{ t: "Severe", c: "red" }] : [] });
+  });
+  const FI = D.fires || {}, fiNew = new Set(FI.new || []);
+  (FI.items || []).forEach(it => {
+    const man = it.kind === "manual", cause = it.cause || (man ? "other" : "fire");
+    const sc = it.scale, big = !!(sc && sc.n >= 20);   // the article states how many people/homes
+    add({ board: "fires", id: it.id, src: "fires", raw: it, level: man || big ? "MOBILISATION" : "HINT", title: it.title,
+      sub: man ? ["Reported by " + (it.added_by || "the team"), it.households ? it.households + " households" : ""].filter(Boolean).join(", ")
+               : [it.publisher || "News", it.pubDate ? fmtDate(it.pubDate) : ""].filter(Boolean).join(", "),
+      date: man ? it.added_at : it.pubDate, isNew: man ? !!it.is_new : fiNew.has(it.id), value: null,
+      url: man ? it.source_url : it.link, urlLabel: man ? "Open source" : "Read article",
+      why: man ? "Reported " + CAUSE_WORD[cause].toLowerCase() + (it.location ? " at " + it.location : "") + ". Displaced residents need emergency accommodation now."
+               : "News of " + (/^[aeiou]/i.test(CAUSE_WORD[cause]) ? "an " : "a ") + CAUSE_WORD[cause].toLowerCase() + " that may displace residents. If homes are unusable, an emergency accommodation window opens. Qualify against the article first.",
+      size: man ? (it.households ? "About " + it.households + " households displaced (reported)" : "Scale to confirm")
+                : sc ? "The article mentions " + sc.text + ". Check how many need rehousing." : "Scale unknown until qualified",
+      tags: [{ t: CAUSE_WORD[cause] || "Incident", c: cause === "fire" ? "red" : "warn" }].concat(man ? [{ t: "Reported", c: "blue" }] : [])
+        .concat(it.building_safety ? [{ t: "Building safety", c: "warn" }] : []).concat(sc ? [{ t: sc.text, c: "" }] : []) });
+  });
+  const T = D.tenders || {}, tNew = new Set(T.new || []);
+  (T.leads || []).forEach(l => {
+    const kws = (l.matched && l.matched.keywords) || [];
+    const stage = tenderStage(l);
+    add({ board: "tenders", id: l.id, src: "tenders", raw: l, level: "EXPLICIT", title: l.title,
+      sub: [l.buyer, l.locality].filter(Boolean).join(", "), date: l.published || l.first_seen, isNew: tNew.has(l.id),
+      value: l.value_amount, cur: l.value_currency, url: l.url, urlLabel: "View notice",
+      why: "A public body is buying accommodation-related services or works" + (kws.length ? " (matched: " + kws.join(", ") + ")" : "") + "." + (stage === "Awarded" ? " Already awarded: useful competitor and buyer intelligence." : ""),
+      size: sizeEstimate({ value: l.value_amount }), tstage: stage,
+      tags: [{ t: stage, c: stage === "Open tender" ? "green" : stage === "Closed" ? "" : stage === "Awarded" ? "blue" : "warn" }]
+        .concat(l.buyer_owner ? [{ t: "Account: " + l.buyer_owner, c: "green" }] : []) });
+  });
+  const I = D.infra || {}, iNew = new Set(I.new || []);
+  const infraIds = new Set();
+  (I.leads || []).forEach(l => {
+    infraIds.add(String(l.id));
+    const hits = accomHits(l.title + " " + (l.cpv || []).join(" ")), sup = (l.suppliers || []).join(", ") || "the supplier";
+    add({ board: "infra", id: l.id, src: "infra", raw: l, level: hits.length ? "EXPLICIT" : "MOBILISATION", title: l.title,
+      sub: [sup, l.buyer].filter(Boolean).join(" for "), date: l.date, isNew: iNew.has(l.id), value: l.value_amount, cur: l.value_currency,
+      url: l.url, urlLabel: "View award",
+      why: hits.length ? "This award explicitly involves accommodation or housing works (matched: " + hits.join(", ") + ")."
+        : sup + " won a " + money(l.value_amount, l.value_currency) + " " + (l.category || "works") + " contract. A project team mobilises" + (l.locality ? " near " + l.locality : "") + ", which needs contractor and relocation accommodation.",
+      size: sizeEstimate({ value: l.value_amount }), tags: l.buyer_owner ? [{ t: "Account: " + l.buyer_owner, c: "green" }] : [],
+      extraSearch: sup });
+  });
+  [["hq", "London"], ["uk", "UK"]].forEach(([board, region]) => {
+    const src = D[board] || {};
+    (src.projects || []).forEach(x => {
+      if (infraIds.has(String(x.id)) && !TRACKING[akey(board, x.id)]) return;   // same award already listed as an infrastructure win
+      const hits = accomHits(x.title + " " + (x.cpv || []).join(" ")), sup = (x.suppliers || []).join(", ") || "the supplier";
+      add({ board, id: x.id, src: "projects", raw: x, level: hits.length ? "EXPLICIT" : "MOBILISATION", title: x.title,
+        sub: [sup, x.buyer].filter(Boolean).join(" for "), date: x.date, isNew: !!x.is_new, value: x.value_amount, cur: x.value_currency,
+        url: x.url, urlLabel: "View award", srcLabel: "Contract award (" + region + ")",
+        why: hits.length ? "This award explicitly involves accommodation or housing works (matched: " + hits.join(", ") + ")."
+          : sup + " won a " + money(x.value_amount, x.value_currency) + " contract" + (x.locality ? " in " + x.locality : region === "London" ? " in London" : "") + ". The team that delivers it needs somewhere to stay.",
+        size: sizeEstimate({ value: x.value_amount }), tags: x.buyer_owner ? [{ t: "Account: " + x.buyer_owner, c: "green" }] : [],
+        extraSearch: sup + " " + region });
+    });
+    (src.news || []).filter(n => NEWS_RE.test(n.title || "") || accomHits(n.title).length).forEach(n => {
+      const id = n.id || ("n_" + hash36((n.link || "") + "|" + (n.title || "")));
+      add({ board, id, src: "news", raw: n, level: "HINT", title: n.title, srcLabel: "Company news (" + region + ")",
+        sub: [n.publisher || "News", n.pubDate ? fmtDate(n.pubDate) : ""].filter(Boolean).join(", "), date: n.pubDate, isNew: !!n.is_new,
+        value: null, url: n.link, urlLabel: "Read article",
+        why: "Possible office move, expansion or relocation. Watch for corporate accommodation demand and qualify before outreach.",
+        size: "Scale unknown until qualified", tags: [], extraSearch: region });
+    });
+  });
+  const P = D.prospects || {}, pNew = new Set(P.new || []);
+  (P.leads || []).forEach(l => {
+    add({ board: "prospects", id: l.id, src: "prospects", raw: l, level: "MOBILISATION", title: l.account,
+      sub: "won " + (l.contract_title || "a public contract") + (l.buyer ? " for " + l.buyer : ""), date: l.date, isNew: pNew.has(l.id),
+      value: l.value_amount, cur: l.value_currency, url: l.url, urlLabel: "View award",
+      why: l.account + " won “" + (l.contract_title || "a public contract") + "”. " + (l.opportunity ? l.opportunity + ". " : "") + "Their team mobilises to deliver it, a warm reason for account owner " + (l.owner || "") + " to get in touch.",
+      size: sizeEstimate({ value: l.value_amount }),
+      tags: [{ t: "Owner: " + (l.owner || "unknown"), c: "green" }].concat(l.match_type === "partial" ? [{ t: "Check it's the same company", c: "warn" }] : []),
+      extraSearch: (l.owner || "") + " " + (l.matched_supplier || "") + " " + (l.buyer || "") });
+  });
+  const newSet = d => new Set((d && d.new) || []);
+  const RG = D.regen || {}, rgNew = newSet(RG);
+  (RG.items || []).forEach(x => add({ board: "regen", id: x.id, src: "regen", raw: x, level: "EXPLICIT", title: x.estate,
+    sub: [x.landlord, x.ballot_closed ? "residents voted yes " + fmtDate(x.ballot_closed) : ""].filter(Boolean).join(", "),
+    date: x.ballot_closed, isNew: rgNew.has(x.id), value: null, url: x.source_url, urlLabel: "GLA list (PDF)",
+    why: "Residents voted for this estate to be regenerated: homes are demolished and rebuilt in phases, so households are decanted over several years. Talk to the landlord's regeneration or decant team.",
+    size: "Multi-year decant programme; ask the landlord how many homes are in each phase",
+    tags: x.buyer_owner ? [{ t: "Account: " + x.buyer_owner, c: "green" }] : [], extraSearch: (x.buyer_owner || "") + " decant regeneration" }));
+  const WX = D.weather || {}, wxNew = newSet(WX);
+  (WX.items || []).forEach(x => add({ board: "weather", id: x.id, src: "weather", raw: x,
+    level: x.colour === "red" ? "MOBILISATION" : "HINT", title: x.title, sub: x.expired ? "warning no longer active" : "Met Office " + (x.colour || "") + " warning",
+    date: x.pubDate, isNew: wxNew.has(x.id), value: null, url: x.link, urlLabel: "Met Office warning",
+    why: "A Met Office " + (x.colour || "") + " warning covers this area. Severe rain, wind or snow can damage homes and force people out; check which towns are affected.",
+    size: x.colour === "red" ? "Danger to life: displacement likely in affected areas" : "Watch: displacement possible if the warning escalates",
+    tags: [{ t: (x.colour || "warning").replace(/^./, c => c.toUpperCase()), c: x.colour === "red" ? "red" : x.colour === "amber" ? "warn" : "" }] }));
+  const SP = D.sponsors || {}, spNew = newSet(SP);
+  (SP.items || []).forEach(x => { const routes = x.routes || [];
+    const mob = !!x.account || routes.some(r => /mobility|expansion|secondment/i.test(r));
+    add({ board: "sponsors", id: x.id, src: "sponsors", raw: x, level: mob ? "MOBILISATION" : "HINT", title: x.org,
+      sub: [x.town, routes.join("; ")].filter(Boolean).join(", "), date: x.first_seen, isNew: spNew.has(x.id), value: null,
+      url: SP.source || "https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers", urlLabel: "Sponsor register",
+      why: "Newly licensed by the Home Office to sponsor overseas workers (" + (routes.join(", ") || "route not stated") + "). People moving to the UK need somewhere to live when they arrive" +
+        (routes.some(r => /mobility|expansion/i.test(r)) ? "; Global Business Mobility routes are company transfers and UK expansions." : "."),
+      size: "Headcount not stated; ask how many people are relocating",
+      tags: x.owner ? [{ t: "Owner: " + x.owner, c: "green" }] : [], extraSearch: (x.owner || "") + " " + (x.county || "") });
+  });
+  const NS = D.nsip || {}, nsNew = newSet(NS);
+  (NS.items || []).forEach(x => { const built = /decided|post-decision|granted|consent/i.test(x.stage || "");
+    add({ board: "nsip", id: x.id, src: "nsip", raw: x, level: built ? "MOBILISATION" : "HINT", title: x.name,
+      sub: [nsipType(x.type), x.stage].filter(Boolean).join(", "), date: x.start_date || x.first_seen, isNew: nsNew.has(x.id), value: null,
+      url: x.url, urlLabel: "Planning Inspectorate page",
+      why: built ? "A nationally significant infrastructure project with a decision. Once consented, contractors bring construction workforces to the area for years."
+                 : "A nationally significant infrastructure project still in planning (" + (x.stage || "stage not stated") + "). Worth tracking now; the workforce arrives after consent.",
+      size: "Major project: hundreds of workers at peak construction (check the developer's plans)", tags: [] });
+  });
+  const EV = D.events || {}, evNew = newSet(EV);
+  (EV.items || []).forEach(x => add({ board: "events", id: x.id, src: "events", raw: x, level: "HINT", title: x.title,
+    sub: [x.kind === "film" ? "Film / TV production" : "Event", x.publisher, x.pubDate ? fmtDate(x.pubDate) : ""].filter(Boolean).join(", "),
+    date: x.pubDate, isNew: evNew.has(x.id), value: null, url: x.link, urlLabel: "Read article",
+    why: x.kind === "film" ? "A film or TV production is shooting in the UK. Crews and cast need group accommodation for the length of the shoot." : "A large event is coming. Teams, staff and delegates need accommodation around the dates.",
+    size: "Scale unknown until qualified", tags: [{ t: x.kind === "film" ? "Production" : "Event", c: "blue" }] }));
+  const AN = D.acctnews || {}, anNew = newSet(AN);
+  (AN.items || []).forEach(x => add({ board: "acctnews", id: x.id, src: "acctnews", raw: x, level: x.move ? "MOBILISATION" : "HINT", title: x.title,
+    sub: [x.account, x.publisher, x.pubDate ? fmtDate(x.pubDate) : ""].filter(Boolean).join(", "), date: x.pubDate, isNew: anNew.has(x.id), value: null,
+    url: x.link, urlLabel: "Read article",
+    why: "News about your account " + x.account + (x.move ? ": an office move, opening, expansion or hiring push, which usually means people relocating." : ": a win, appointment or deal worth a call from the account owner."),
+    size: "Scale unknown until qualified", tags: [{ t: "Owner: " + (x.owner || "unknown"), c: "green" }], extraSearch: x.account + " " + (x.owner || "") }));
+  const CH = D.chmoves || {}, chNew = newSet(CH);
+  (CH.items || []).forEach(x => add({ board: "chmoves", id: x.id, src: "chmoves", raw: x, level: "HINT", title: x.account + " moved its registered office",
+    sub: "Now " + (x.new_address || "a new address"), date: x.detected_at, isNew: chNew.has(x.id), value: null, url: x.url, urlLabel: "Companies House filing",
+    why: "Companies House shows a new registered office for " + (x.company_name || x.account) + ". It can mean a relocation or new premises (or just a new accountant's address), so check before calling.",
+    size: "Scale unknown until qualified", tags: [{ t: "Owner: " + (x.owner || "unknown"), c: "green" }], extraSearch: x.account + " " + (x.owner || "") }));
+  LEADS = out;
+  BYKEY = new Map(out.map(l => [l.k, l]));
+}
 
-// ===== Accommodation-signal layer (shown on every board) =====
-// Each board keeps ONLY leads with an accommodation angle and shows why + the
-// verbatim data behind it. Levels: EXPLICIT (source text names accommodation),
-// MOBILISATION (a contract/award means a team deploys), HINT (news suggests it).
-const ACCOM_RE=/(temporary accommodation|alternative accommodation|emergency accommodation|serviced apartments?|worker accommodation|workforce accommodation|decant\w*|re-?housing|relocation|relocating|displaced|displacement|evacuat\w+|hotels?|hostels?|lodging|accommodation|housing)/gi;
-const NEWS_RE=/(office|headquarters|\bhq\b|relocat|expansion|expand|\bopens?\b|opening|new site|premises|campus|\bjobs\b|hires|hiring|invest|move to|moving to|lease|warehouse|distribution centre|new factory)/i;
-function accomHits(t){const m=String(t||"").match(ACCOM_RE)||[];return [...new Set(m.map(s=>s.toLowerCase().replace(/\s+/g," ")))];}
-function money(a,c){return a==null?"":(c==="GBP"?"£":"")+Number(a).toLocaleString();}
-function lvBadge(l){const c=l==="EXPLICIT"?"b-decant":l==="MOBILISATION"?"b-accom":"b-risk";return '<span class="badge '+c+'">'+l+'</span>';}
-// Rough accommodation-scale estimate (explicitly an estimate — verify before acting).
-function sizeEstimate(o){
-  o=o||{};
-  if(o.severity!=null) return o.severity===1?"danger to life — potential mass displacement (est. dozens–hundreds of households)":o.severity===2?"flooding expected — est. tens of households may need rehousing":"flooding possible — early watch, scale unclear";
-  if(o.news) return "news lead — scale unknown until qualified";
-  const v=o.value;
-  if(v==null) return "scale not stated — verify in source";
-  if(v<1e6) return "smaller contract — est. a handful of staff on site";
-  if(v<1e7) return "small project team — est. ~5–25 people on site";
-  if(v<5e7) return "mid-size project — est. ~25–100 people on site";
-  if(v<2.5e8) return "large project — est. ~100–400 people on site";
-  return "major project — est. 400+ people on site";
-}
-// Salesforce account owner, when the buyer (council / HA) matches the roster
-function ownerTag(l){
-  if(!l||!l.buyer_owner) return "";
-  const verify=l.buyer_match_type==="partial"?' <span style="opacity:.8">· verify</span>':'';
-  return ' <span class="badge b-none" title="Buyer matched to a Salesforce account — route to this owner">🎯 '+esc(l.buyer_account||l.buyer_owner)+' · '+esc(l.buyer_owner)+verify+'</span>';
-}
-// shared expandable "accommodation angle + evidence" card
-function acard(o){
-  return `<div class="fcard ${o.cls||'s2'}"><h4>${esc(o.title)} ${lvBadge(o.level)}${o.isNew?' <span class="badge b-new">NEW</span>':''}${o.badges||""}</h4>
-   <div class="meta">${o.meta||""}</div>
-   <div class="msg"><b>Accommodation angle:</b> ${esc(o.why)}${o.size?`<br><span style="color:var(--mut)"><b>Est. scale (rough):</b> ${esc(o.size)}</span>`:""}</div>
-   <details class="ev"><summary></summary>
-    ${(o.evidence||[]).filter(Boolean).map(e=>`<div class="quote">${esc(e)}</div>`).join("")}
-    ${(o.terms&&o.terms.length)?`<div class="termrow">${o.terms.map(x=>`<span class="chip">${esc(x)}</span>`).join("")}</div>`:""}
-   </details>
-   <div class="btns"><a class="btn p" href="${esc(o.url)}" target="_blank">${o.urlLabel||"View source ↗"}</a>${o.extra||""}</div>${leadTools(o.board,o.lead_id,o.title)}</div>`;
-}
+// ---------- workflow lookups ----------
+const rec = l => TRACKING[l.k] || null;
+const stageOf = l => (rec(l) && rec(l).stage) || "New";
+const ownerOf = l => { const r = rec(l); return r && r.email ? (r.name || r.email) : ""; };
+const isDisq = l => stageOf(l) === "Disqualified";
 
-// ---- floods render ----
-function floodsRender(){
-  const f=FLOODS;
-  if(!f||!f.leads){document.getElementById("f-list").innerHTML='<div class="soon">No flood data yet — the daily crawl will populate this.</div>';return;}
-  const g=f.generated_at?new Date(f.generated_at):null;
-  document.getElementById("f-last").innerHTML=g?g.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+"<br>"+g.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"—";
-  document.getElementById("f-total").textContent=f.count||0;
-  document.getElementById("f-severe").textContent=f.severe||0;
-  document.getElementById("f-warn").textContent=f.warnings||0;
-  document.getElementById("f-alert").textContent=f.alerts||0;
-  document.getElementById("f-new").textContent=(f.new||[]).length;
-  const list=document.getElementById("f-list");
-  if(!f.leads.length){list.innerHTML='<div class="soon"><b>No active flood warnings in England right now.</b><br>Flood activity is seasonal — this board updates automatically when the Environment Agency issues warnings.</div>';}
-  else{
-    list.innerHTML=f.leads.map(l=>{
-      const sev=l.severity_level||3, loc=l.county||l.region||"the affected area";
-      const level=sev===3?"HINT":"MOBILISATION";
-      const why="Active "+(l.severity||"flood alert")+" for "+l.area+" ("+loc+"). Homes at risk may be evacuated — an immediate window for emergency / temporary accommodation. "+(sev===1?"Severe: danger to life, evacuation likely.":sev===2?"Flooding expected — displacement likely.":"Flooding possible — early watch.");
-      const ev=[l.message, (l.severity||"")+" · "+(l.area||"")+(l.river?" · "+l.river:"")+(l.tidal?" · tidal":"")+" · updated "+((l.updated||"").slice(0,16).replace("T"," "))];
-      return acard({cls:"s"+sev, title:l.area, level, isNew:(f.new||[]).includes(l.id),
-        board:"floods", lead_id:l.id,
-        meta:`<span class="fsev${sev}">${esc(l.severity)}</span> · ${esc(loc)}`,
-        why, size:sizeEstimate({severity:sev}), evidence:ev, terms:accomHits(l.message),
-        url:"https://check-for-flooding.service.gov.uk/", urlLabel:"Check for flooding ↗"});
-    }).join("");
-  }
-  const cbox=document.getElementById("f-contacts");
-  const cts=f.contacts||{};
-  cbox.innerHTML=Object.keys(cts).map(k=>`<div class="cbox"><h5>${esc(k)}</h5>${cts[k].map(n=>`<span class="chip">${esc(n)}</span>`).join("")}</div>`).join("");
+// ---------- leads view ----------
+function filteredLeads() {
+  const q = $("q").value.trim().toLowerCase(), src = $("f-src").value, lvl = $("f-lvl").value,
+        ts = $("f-tstage").value, onlyNew = $("f-new").checked, unas = $("f-unas").checked;
+  const terms = q ? q.split(/\s+/) : [];
+  const rows = LEADS.filter(l => {
+    if (isDisq(l)) return false;
+    if (UI.stream && l.stream !== UI.stream) return false;
+    if (src && l.src !== src) return false;
+    if (lvl && l.level !== lvl) return false;
+    if (ts && src === "tenders" && l.tstage !== ts) return false;
+    if (onlyNew && !l.isNew) return false;
+    if (unas && ownerOf(l)) return false;
+    for (const t of terms) if (!l.hay.includes(t)) return false;
+    return true;
+  });
+  const sort = $("f-sort").value;
+  const byDate = (a, b) => String(b.date || "").localeCompare(String(a.date || ""));
+  if (sort === "date") rows.sort(byDate);
+  else if (sort === "value") rows.sort((a, b) => ((b.value || 0) - (a.value || 0)) || byDate(a, b));
+  else rows.sort((a, b) => (LEVEL_RANK[a.level] - LEVEL_RANK[b.level]) || ((b.isNew ? 1 : 0) - (a.isNew ? 1 : 0)) || ((b.value || 0) - (a.value || 0)) || byDate(a, b));
+  return rows;
 }
-floodsRender();
-
-// ---- emergency-displacement render (fire + structural news-watch + reported) ----
-const CAUSE_BADGE={fire:'<span class="badge b-decant">🔥 FIRE</span>',structural:'<span class="badge b-risk">🏗️ STRUCTURAL</span>',gas:'<span class="badge b-accom">💥 GAS</span>',flood:'<span class="badge b-ut">🌊 FLOOD</span>',eviction:'<span class="badge b-doc">⚖️ EVICTION</span>',other:'<span class="badge b-ftt">INCIDENT</span>'};
-function causeBadge(c){return CAUSE_BADGE[c]||CAUSE_BADGE.other;}
-function firesRender(){
-  const f=FIRES, list=document.getElementById("fire-list"); if(!list) return;
-  const g=f&&f.generated_at?new Date(f.generated_at):null;
-  document.getElementById("fire-last").innerHTML=g?g.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+"<br>"+g.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"—";
-  const items=(f&&f.items)||[];
-  document.getElementById("fire-total").textContent=items.length;
-  document.getElementById("fire-new").textContent=((f&&f.new)||[]).length;
-  document.getElementById("fire-manual").textContent=items.filter(it=>it.kind==="manual").length;
-  if(!items.length){list.innerHTML='<div class="soon"><b>No displacement signals in the current window.</b><br>The news-watch scans UK coverage daily for fire and structural/safety evacuations — and you can log one above the moment a client calls.</div>';return;}
-  list.innerHTML=items.map(it=>{
-    const cause=it.cause||(it.kind==="manual"?"other":"fire");
-    const causeWord=cause==="fire"?"fire":cause==="structural"?"structural / safety fault":cause==="gas"?"gas incident":cause==="flood"?"flood":cause==="eviction"?"eviction / block closure":"incident";
-    if(it.kind==="manual"){
-      const hh=it.households?(" · "+it.households+" households"):"";
-      const why="Reported by "+(it.added_by||"the team")+(it.location?(" — "+it.location):"")+hh+". Residents displaced by this "+causeWord+" need emergency / temporary accommodation immediately — a warm, time-critical opportunity.";
-      const ev=[it.note||"", ((it.location?("Location: "+it.location):"")+(it.households?(" · Households: "+it.households):"")+" · logged "+((it.added_at||"").slice(0,16).replace("T"," ")))].filter(Boolean);
-      return acard({cls:"s1", title:it.title, level:"MOBILISATION", isNew:it.is_new,
-        board:"fires", lead_id:it.id, badges:' '+causeBadge(cause)+' <span class="badge b-doc">REPORTED</span>',
-        meta:"Logged by "+esc(it.added_by||"team")+(it.location?(" · "+esc(it.location)):""),
-        why, size:it.households?("~"+esc(it.households)+" households displaced (reported)"):"scale to confirm",
-        evidence:ev, terms:accomHits((it.title||"")+" "+(it.note||"")),
-        url:it.source_url||"#", urlLabel:it.source_url?"Open source ↗":"No link yet",
-        extra:'<button type="button" class="btn s fire-remove" data-fid="'+esc(it.id)+'" data-title="'+esc((it.title||"").slice(0,80))+'">✕ Remove</button>'});
-    }
-    const why="News signal — a "+causeWord+" that may displace residents. If homes are left unusable, an emergency / temporary accommodation window opens. Verbatim headline; qualify against the source before outreach.";
-    const ev=[(it.publisher||"news")+(it.pubDate?(" · "+it.pubDate.slice(0,10)):"")];
-    return acard({cls:cause==="fire"?"s1":"s3", title:it.title, level:"HINT", isNew:((f&&f.new)||[]).includes(it.id),
-      board:"fires", lead_id:it.id, badges:' '+causeBadge(cause),
-      meta:esc(it.publisher||"news")+(it.pubDate?(" · "+esc(it.pubDate.slice(0,10))):""),
-      why, size:"scale unknown until qualified", evidence:ev, terms:accomHits(it.title),
-      url:it.link, urlLabel:"Read article ↗"});
+function rowHTML(l, mode) {
+  const r = rec(l), owner = ownerOf(l), stage = stageOf(l);
+  const tags = (l.tags || []).slice(0, 2).map(t => `<span class="tag ${t.c || ""}">${esc(t.t)}</span>`).join(" ");
+  const fus = (r && r.followups) || [], fopen = fus.filter(f => !f.done).length;
+  const stageChip = `<span class="stage st-${esc(stage.replace(/[^A-Za-z]/g, ""))}">${esc(stage)}</span>`;
+  const side = mode === "pipeline"
+    ? `<span class="r-owner${owner ? "" : " none"}">${esc(owner || "Unassigned")}</span>${stageChip}` +
+      `<span class="num" title="Open follow-ups">${fopen ? fopen + " open" : (fus.length ? "all done" : "no follow-ups")}</span>` +
+      `<span class="date num" title="Last update">${esc(fmtDate(r && (r.updated || r.stage_at || r.allocated_at)))}</span>`
+    : `<span class="val num">${esc(money(l.value, l.cur))}</span><span class="date num" title="${esc(l.date || "")}">${esc(fmtDate(l.date))}</span>` +
+      `<span class="r-owner${owner ? "" : " none"}">${esc(owner || "Unassigned")}</span>` +
+      (stage !== "New" && stage !== "Assigned" ? stageChip : '<span class="stage-empty"></span>');
+  return `<button type="button" class="row lv-${l.level}${UI.open === l.k ? " active" : ""}" data-k="${esc(l.k)}">` +
+    `<span class="bar" aria-hidden="true"></span>` +
+    `<span class="r-main"><span class="r-title">${l.isNew ? '<span class="tag new">New</span> ' : ""}${esc(l.title)}</span>` +
+    `<span class="r-meta"><span class="lvl" title="Confidence">${LEVEL_WORD[l.level]}</span><span>${esc(l.srcLabel)}</span>${l.sub ? `<span>${esc(l.sub)}</span>` : ""}${l.absent ? '<span class="tag warn">Not in latest crawl</span>' : ""}${tags}</span></span>` +
+    `<span class="r-side ${mode === "pipeline" ? "side-pl" : "side-leads"}">${side}</span></button>`;
+}
+function pagerHTML(total, page, size, id) {
+  const pages = Math.max(1, Math.ceil(total / size));
+  if (!total) return "";
+  const from = (page - 1) * size + 1, to = Math.min(total, page * size);
+  const nums = [];
+  for (let p = 1; p <= pages; p++) if (p === 1 || p === pages || Math.abs(p - page) <= 1) nums.push(p); else if (nums[nums.length - 1] !== "…") nums.push("…");
+  return `<span class="num">Showing ${from.toLocaleString()}–${to.toLocaleString()} of ${total.toLocaleString()}</span>` +
+    `<label class="check">Per page <select data-size="${id}" aria-label="Rows per page">${[25, 50, 100].map(n => `<option${n === size ? " selected" : ""}>${n}</option>`).join("")}</select></label>` +
+    `<span class="pages">` +
+    `<button type="button" data-page="${page - 1}" data-pager="${id}" ${page <= 1 ? "disabled" : ""} aria-label="Previous page">‹</button>` +
+    nums.map(p => p === "…" ? '<span class="gap">…</span>' : `<button type="button" data-page="${p}" data-pager="${id}" ${p === page ? 'aria-current="page"' : ""}>${p}</button>`).join("") +
+    `<button type="button" data-page="${page + 1}" data-pager="${id}" ${page >= pages ? "disabled" : ""} aria-label="Next page">›</button></span>`;
+}
+function renderLeads() {
+  const rows = filteredLeads();
+  const pages = Math.max(1, Math.ceil(rows.length / UI.size));
+  if (UI.page > pages) UI.page = pages;
+  const slice = rows.slice((UI.page - 1) * UI.size, UI.page * UI.size);
+  $("list").innerHTML = slice.length ? slice.map(l => rowHTML(l, "leads")).join("")
+    : `<div class="empty"><b>No leads match these filters.</b>Clear the search or switch stream to see more.</div>`;
+  $("pager").innerHTML = pagerHTML(rows.length, UI.page, UI.size, "leads");
+  renderStreams();
+}
+function renderStreams() {
+  const live = LEADS.filter(l => !isDisq(l));
+  $("streams").innerHTML = STREAMS.map(s => {
+    const n = s.id ? live.filter(l => l.stream === s.id).length : live.length;
+    return `<button type="button" data-stream="${s.id}" aria-pressed="${UI.stream === s.id}">${esc(s.label)}<span class="num">${n.toLocaleString()}</span></button>`;
   }).join("");
 }
-firesRender();
-// manual "Add incident" — logs any displacement event the team hears about (e.g. a client call)
-(function(){
-  const btn=document.getElementById("fire-i-add"); if(!btn) return;
-  btn.addEventListener("click", async ()=>{
-    const me=requireMe(); if(!me) return;
-    const title=(document.getElementById("fire-i-title").value||"").trim();
-    if(!title){document.getElementById("fire-i-title").focus();return;}
-    const causeEl=document.getElementById("fire-i-cause");
-    const body={title, location:title, cause:(causeEl&&causeEl.value)||"other",
-      households:(document.getElementById("fire-i-hh").value||"").trim(),
-      source_url:(document.getElementById("fire-i-src").value||"").trim(),
-      note:(document.getElementById("fire-i-note").value||"").trim(), by:me.name};
-    try{
-      const j=await apiPost("/api/fire/add", body);
-      FIRES.items=FIRES.items||[]; FIRES.items.unshift(j.item);
-      RAWLEADS.fires.unshift(j.item);
-      ["fire-i-title","fire-i-hh","fire-i-src","fire-i-note"].forEach(id=>document.getElementById(id).value="");
-      firesRender(); if(typeof pipelineDraw==="function") pipelineDraw();
-    }catch(e){alert(e.message);}
+function fillSourceSelect() {
+  const sel = $("f-src"), cur = sel.value;
+  const keys = Object.keys(SOURCES).filter(k => (!UI.stream || SOURCES[k].stream === UI.stream) && !(D[k] && D[k].disabled));
+  const counts = {}; LEADS.forEach(l => { if (!isDisq(l)) counts[l.src] = (counts[l.src] || 0) + 1; });
+  sel.innerHTML = `<option value="">Any source</option>` + keys.map(k => `<option value="${k}">${esc(SOURCES[k].label)} (${counts[k] || 0})</option>`).join("");
+  sel.value = keys.includes(cur) ? cur : "";
+  $("f-tstage").hidden = sel.value !== "tenders";
+}
+function renderSummary() {
+  const live = LEADS.filter(l => !isDisq(l));
+  const fresh = live.filter(l => l.isNew).length;
+  const unExp = live.filter(l => l.level === "EXPLICIT" && !ownerOf(l)).length;
+  const open = live.filter(l => l.tstage === "Open tender").length;
+  $("summary").innerHTML = `<b>${fresh.toLocaleString()} new</b> since the previous crawl. <b>${unExp.toLocaleString()}</b> explicit accommodation signals have no owner yet` +
+    (open ? `, including <b>${open}</b> open tender${open === 1 ? "" : "s"}.` : ".");
+}
+
+// ---------- pipeline view ----------
+function pipelineLeads() {
+  return Object.keys(TRACKING).map(k => {
+    const l = BYKEY.get(k); if (l) return l;
+    const r = TRACKING[k];
+    return { k, board: r.board, id: r.lead_id, title: r.title || k, srcLabel: BOARD_LABEL[r.board] || r.board, level: "HINT", sub: "", absent: true, tags: [], hay: (r.title || "").toLowerCase() };
   });
-})();
-// remove a mis-logged / test reported incident
-document.addEventListener("click", async e=>{
-  const rb=e.target.closest(".fire-remove"); if(!rb) return;
-  const fid=rb.dataset.fid;
-  if(!confirm('Remove this reported incident?\n\n"'+(rb.dataset.title||fid)+'"\n\nThis deletes it from the board for everyone.')) return;
-  try{
-    await apiPost("/api/fire/remove", {id:fid});
-    if(FIRES&&FIRES.items) FIRES.items=FIRES.items.filter(x=>x.id!==fid);
-    if(typeof RAWLEADS!=="undefined"&&RAWLEADS.fires) RAWLEADS.fires=RAWLEADS.fires.filter(x=>x.id!==fid);
-    firesRender(); if(typeof pipelineDraw==="function") pipelineDraw();
-  }catch(e){alert(e.message);}
+}
+function renderPipeline() {
+  const me = getMe();
+  const all = pipelineLeads();
+  const q = $("plq").value.trim().toLowerCase(), ow = $("pl-owner").value, onlyOpen = $("pl-open").checked;
+  const counts = {}; all.forEach(l => { const s = stageOf(l); counts[s] = (counts[s] || 0) + 1; });
+  const active = all.filter(l => stageOf(l) !== "Disqualified");
+  $("stagebar").innerHTML = `<button type="button" data-plstage="" aria-pressed="${UI.plStage === ""}">All<b class="num">${active.length}</b></button>` +
+    STAGES.filter(s => counts[s]).map(s => `<button type="button" data-plstage="${esc(s)}" aria-pressed="${UI.plStage === s}">${esc(s)}<b class="num">${counts[s]}</b></button>`).join("");
+  const rows = all.filter(l => {
+    const st = stageOf(l), r = rec(l) || {};
+    if (UI.plStage ? st !== UI.plStage : st === "Disqualified") return false;
+    if (ow === "__me" ? !(me && r.email === me.email) : ow === "__none" ? !!r.email : ow && r.name !== ow) return false;
+    if (onlyOpen && !(r.followups || []).some(f => !f.done)) return false;
+    if (q && !((l.hay || "") + " " + (r.name || "") + " " + (r.followups || []).map(f => f.text).join(" ")).toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => String((rec(b) || {}).updated || "").localeCompare(String((rec(a) || {}).updated || "")));
+  const pages = Math.max(1, Math.ceil(rows.length / UI.size));
+  if (UI.plPage > pages) UI.plPage = pages;
+  $("pl-list").innerHTML = rows.length ? rows.slice((UI.plPage - 1) * UI.size, UI.plPage * UI.size).map(l => rowHTML(l, "pipeline")).join("")
+    : `<div class="empty"><b>${all.length ? "Nothing matches these filters." : "No leads in progress yet."}</b>${all.length ? "" : "Open any lead on the Leads tab and assign it, set a stage or add a follow-up. It will show up here."}</div>`;
+  $("pl-pager").innerHTML = pagerHTML(rows.length, UI.plPage, UI.size, "pipeline");
+  const mine = me ? all.filter(l => (rec(l) || {}).email === me.email && stageOf(l) !== "Disqualified").length : 0;
+  const openFu = all.reduce((n, l) => n + ((rec(l) || {}).followups || []).filter(f => !f.done).length, 0);
+  $("pl-summary").innerHTML = `<b>${active.length}</b> lead${active.length === 1 ? "" : "s"} in progress` + (me ? `, <b>${mine}</b> assigned to you` : "") + `. <b>${openFu}</b> open follow-up${openFu === 1 ? "" : "s"}.`;
+  $("pl-count").textContent = active.length;
+}
+function fillOwnerSelect() {
+  const sel = $("pl-owner"), cur = sel.value;
+  const names = new Set(Object.values(TRACKING).map(r => r.name).filter(Boolean));
+  sel.innerHTML = `<option value="">Any owner</option><option value="__me">Assigned to me</option><option value="__none">Unassigned</option>` +
+    [...names].sort().map(n => `<option>${esc(n)}</option>`).join("");
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : "";
+}
+
+// ---------- drawer ----------
+function kv(pairs) { const p = pairs.filter(x => x[1] != null && x[1] !== ""); return p.length ? `<dl class="kv">${p.map(([k, v, raw]) => `<dt>${esc(k)}</dt><dd>${raw ? v : esc(v)}</dd>`).join("")}</dl>` : ""; }
+// One procurement, several Find a Tender notices (market engagement, tender, corrections, award)
+function noticesList(x) {
+  const ns = (x.notices || []).filter(n => safeUrl(n.url));
+  if (ns.length < 2) return "";
+  return `<div class="d-sec"><h3>All notices for this procurement</h3><ul class="notices">${ns.map(n =>
+    `<li><a href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener">${esc(n.stage || "Notice")}</a> <span class="fu-meta">${esc(fmtDate(n.date))}</span></li>`).join("")}</ul></div>`;
+}
+function linkBtn(url, label, primary) { const u = safeUrl(url); return u ? `<a class="btn${primary ? " primary" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${esc(label)}</a>` : ""; }
+function decantEvidence(c) {
+  const ev = (c.decant && c.decant.evidence) || {};
+  let html = "";
+  const dates = (c.decant && c.decant.dates_in_evidence) || [];
+  if (dates.length) html += `<p class="quote" style="border-color:var(--good)">Dates in the evidence: ${dates.map(esc).join(", ")}</p>`;
+  EV_GROUPS.forEach(g => g.terms.filter(t => ev[t] && ev[t].length).forEach(t => ev[t].forEach(s => {
+    html += `<div class="quote">${hl(s)}<small>${esc(g.label)} evidence, matched “${esc(t)}”</small></div>`;
+  })));
+  return html ? html + `<p class="fu-meta">Verbatim from the decision. “Vacate” can be procedural (a hearing was vacated), so read the context.</p>` : `<p>Decision text scanned: no decant, accommodation or occupancy-risk wording found.</p>`;
+}
+function detailsFor(l) {
+  const x = l.raw || {};
+  let facts = "", evidence = "", links = linkBtn(l.url, l.urlLabel || "Open source", true), extra = "";
+  if (l.board === "decant") {
+    facts = kv([["Source", x.source || "First-tier Tribunal (GOV.UK)"], [x.source === SRC_UT ? "Citation" : "Case ref", (x.case_refs || []).join(", ")],
+      ["Sub-category", x.sub_category], ["Address", x.address_hint], ["Decided", x.decision_date], ["Listed", (x.public_timestamp || "").slice(0, 10)],
+      ["Priority", x.priority && x.priority.value], ["Changed", (x.changed_fields || []).join(", ")]]);
+    evidence = decantEvidence(x);
+    links += (x.source === SRC_UT ? "" : (x.attachments || []).map((u, i) => linkBtn(u, "Decision PDF" + (x.attachments.length > 1 ? " " + (i + 1) : ""))).join(""));
+  } else if (l.board === "floods") {
+    facts = kv([["Severity", x.severity], ["Area", x.area], ["County", x.county], ["River or sea", x.river], ["EA area", x.region], ["Tidal", x.tidal ? "Yes" : ""], ["Updated", fmtDate(x.updated, true)]]);
+    evidence = x.message ? `<div class="quote">${esc(x.message)}<small>Environment Agency message, verbatim</small></div>` : "";
+    const cts = (D.floods && D.floods.contacts) || {};
+    if (Object.keys(cts).length) extra = `<div class="d-sec playbook"><h3>Who to call about flood displacement</h3><p class="fu-meta">General market contacts to verify before outreach, not claims about this flood.</p>` +
+      Object.keys(cts).map(k => `<h4>${esc(k)}</h4><div class="chips">${cts[k].map(n => `<span>${esc(n)}</span>`).join("")}</div>`).join("") + `</div>`;
+  } else if (l.board === "fires") {
+    facts = x.kind === "manual"
+      ? kv([["Cause", CAUSE_WORD[x.cause] || "Incident"], ["Location", x.location], ["Households", x.households], ["Logged by", x.added_by], ["Logged", fmtDate(x.added_at, true)]])
+      : kv([["Cause", CAUSE_WORD[x.cause] || "Incident"], ["Publisher", x.publisher], ["Published", x.pubDate]]);
+    evidence = x.note ? `<div class="quote">${esc(x.note)}<small>Note from ${esc(x.added_by || "the team")}</small></div>`
+      : x.description ? `<div class="quote">${esc(x.description)}<small>Article summary, verbatim</small></div>` : "";
+    if (x.kind === "manual") extra = `<div class="d-sec"><button class="btn danger" type="button" data-remove-fire="${esc(x.id)}">Remove this incident</button> <span class="fu-meta">Deletes it for everyone. Use it for test or mistaken entries.</span></div>`;
+  } else if (l.board === "tenders") {
+    facts = kv([["Tender stage", l.tstage], ["Buyer", x.buyer], ["Location", [x.locality, x.region].filter(Boolean).join(", ")], ["Value", moneyFull(x.value_amount, x.value_currency)],
+      ["Deadline", x.deadline ? fmtDate(x.deadline, true) : ""], ["Awarded to", x.supplier], ["Published", fmtDate(x.published)],
+      ["Matched words", ((x.matched && x.matched.keywords) || []).join(", ")], ["Matched CPV", ((x.matched && x.matched.cpv) || []).join("; ")],
+      ["Account owner", x.buyer_owner ? x.buyer_owner + " (" + (x.buyer_account || "") + ")" + (x.buyer_match_type === "partial" ? ", check the match" : "") : ""]]);
+    evidence = x.description ? `<div class="quote">${esc(x.description)}<small>Notice description, verbatim</small></div>` : "";
+    if (x.buyer_email) links += `<a class="btn" href="mailto:${esc(x.buyer_email)}">Email ${esc(x.buyer_email)}</a>`;
+    extra = noticesList(x);
+  } else if (l.src === "infra" || l.src === "projects") {
+    facts = kv([["Value", moneyFull(x.value_amount, x.value_currency)], ["Won by", (x.suppliers || []).join(", ")], ["Buyer", x.buyer],
+      ["Location", [x.locality, x.region].filter(Boolean).join(", ")], ["Category", x.category], ["Awarded", fmtDate(x.date)], ["CPV", (x.cpv || []).join("; ")],
+      ["Account owner", x.buyer_owner ? x.buyer_owner + " (" + (x.buyer_account || "") + ")" : ""]]);
+  } else if (l.src === "news") {
+    facts = kv([["Publisher", x.publisher], ["Published", x.pubDate]]);
+  } else if (l.board === "regen") {
+    facts = kv([["Estate", x.estate], ["Landlord", x.landlord], ["Residents voted yes", fmtDate(x.ballot_closed)],
+      ["Account owner", x.buyer_owner ? x.buyer_owner + " (" + (x.buyer_account || "") + ")" : ""],
+      ["GLA list", (D.regen && D.regen.list_updated) ? "updated " + fmtDate(D.regen.list_updated) + ", covers to " + fmtDate(D.regen.covers_to) : ""]]);
+  } else if (l.board === "weather") {
+    facts = kv([["Warning", x.colour], ["Issued", x.pubDate]]);
+    evidence = x.description ? `<div class="quote">${esc(x.description)}<small>Met Office text, verbatim</small></div>` : "";
+  } else if (l.board === "sponsors") {
+    facts = kv([["Organisation", x.org], ["Location", [x.town, x.county].filter(Boolean).join(", ")], ["Routes", (x.routes || []).join("; ")],
+      ["Rating", x.rating], ["First seen", fmtDate(x.first_seen)], ["Account owner", x.owner ? x.owner + " (" + (x.account || "") + ")" + (x.match_type === "partial" ? ", check it's the same company" : "") : ""]]);
+  } else if (l.board === "nsip") {
+    facts = kv([["Reference", x.reference], ["Type", nsipType(x.type)], ["Stage", x.stage], ["Application started", fmtDate(x.start_date)]]);
+    evidence = x.description ? `<div class="quote">${esc(x.description)}<small>Planning Inspectorate description</small></div>` : "";
+  } else if (l.board === "events" || l.board === "acctnews") {
+    facts = kv([["Account", x.account], ["Account owner", x.owner], ["Publisher", x.publisher], ["Published", x.pubDate]]);
+    evidence = x.description ? `<div class="quote">${esc(x.description)}<small>Article summary, verbatim</small></div>` : "";
+  } else if (l.board === "chmoves") {
+    facts = kv([["Account", x.account], ["Account owner", x.owner], ["Company", (x.company_name || "") + (x.company_number ? " (" + x.company_number + ")" : "")],
+      ["Previous office", x.old_address], ["New office", x.new_address], ["Spotted", fmtDate(x.detected_at)]]);
+  } else if (l.board === "prospects") {
+    facts = kv([["Account", x.account], ["Account owner", x.owner], ["Contract", x.contract_title], ["Buyer", x.buyer], ["Value", moneyFull(x.value_amount, x.value_currency)],
+      ["Awarded", fmtDate(x.date)], ["Winner on notice", x.matched_supplier], ["Match", x.match_type === "partial" ? "Name starts with the account name. Check it's the same company." : "Exact name match"], ["Website", x.domain]]);
+  }
+  return { facts, evidence, links, extra };
+}
+function workHTML(l) {
+  const me = getMe(), r = rec(l) || {}, stage = r.stage || "New";
+  const fus = (r.followups || []).slice().sort((a, b) => (a.done - b.done) || String(a.ts).localeCompare(String(b.ts)));
+  const people = PEOPLE.length ? PEOPLE : [];
+  const ownerSel = r.email
+    ? `<span style="flex:1"><b>${esc(r.name || r.email)}</b></span><button class="btn" type="button" data-act="unassign">Unassign</button>`
+    : (people.length ? `<select id="w-owner" aria-label="Assign to"><option value="">Choose a salesperson…</option>${people.map(p => `<option value="${esc(p.email)}" data-name="${esc(p.name)}">${esc(p.name)}</option>`).join("")}</select>` +
+        `<button class="btn primary" type="button" data-act="assign">Assign</button>` + (me ? `<button class="btn" type="button" data-act="assign-me">Assign to me</button>` : "")
+      : `<span class="fu-meta">The salesperson list couldn't be loaded. Reload to try again.</span>`);
+  return `<div class="work">` +
+    (me ? "" : `<p class="hintline">Choose who you are at the top of the page to assign this lead, change its stage or add notes.</p>`) +
+    `<div class="work-row"><label>Owner</label>${ownerSel}</div>` +
+    `<div class="work-row"><label for="w-stage">Stage</label><select id="w-stage">${STAGES.map(s => `<option${s === stage ? " selected" : ""}>${esc(s)}</option>`).join("")}</select></div>` +
+    (r.stage_by ? `<p class="fu-meta" style="margin:-4px 0 10px 72px">Stage set by ${esc(r.stage_by)} ${esc(fmtDate(r.stage_at, true))}</p>` : "") +
+    `<h3 style="font-size:14px;margin:14px 0 4px">Follow-ups</h3>` +
+    (fus.length ? fus.map(f => `<div class="fu${f.done ? " done" : ""}"><input type="checkbox" data-fu="${esc(f.id)}"${f.done ? " checked" : ""} aria-label="Mark done"><div><div class="fu-text">${esc(f.text)}</div><div class="fu-meta">${esc(f.by || "Someone")}, ${esc(fmtDate(f.ts, true))}${f.done ? ". Done " + esc(fmtDate(f.done_ts, true)) : ""}</div></div></div>`).join("")
+      : `<p class="fu-meta">No follow-ups yet.</p>`) +
+    `<div class="fu-add"><input type="text" id="w-fu" placeholder="Add a follow-up, e.g. call the buyer on Tuesday" aria-label="New follow-up"><button class="btn" type="button" data-act="fu">Add</button></div></div>`;
+}
+function openDrawer(k, focus) {
+  const l = BYKEY.get(k) || pipelineLeads().find(x => x.k === k);
+  if (!l) { toast("That lead isn't in the latest data."); return; }
+  UI.open = k;
+  const d = l.absent ? { facts: "", evidence: "", links: "", extra: "" } : detailsFor(l);
+  $("d-crumb").innerHTML = `<span class="crumb">${l.absent ? "" : `<span class="lvl lv-${l.level}">${LEVEL_WORD[l.level]}</span>`}<span>${esc(l.srcLabel)}</span></span>`;
+  $("d-body").innerHTML =
+    `<h2 class="d-title">${l.isNew ? '<span class="tag new">New</span> ' : ""}${esc(l.title)}</h2>` +
+    (l.sub ? `<p class="d-sub">${esc(l.sub)}</p>` : "") +
+    (l.absent ? `<p class="notice">This lead is no longer in the latest crawl. Its owner, stage and follow-ups are kept here.</p>` : "") +
+    (l.why ? `<div class="why lv-${l.level}">${esc(l.why)}<span class="size">${esc(l.size || "")}</span></div>` : "") +
+    (d.links ? `<div class="d-sec links">${d.links}</div>` : "") +
+    `<div class="d-sec" id="d-work"><h3>Work this lead</h3>${workHTML(l)}</div>` +
+    (d.facts ? `<div class="d-sec"><h3>Details</h3>${d.facts}</div>` : "") +
+    (d.evidence ? `<div class="d-sec"><h3>Evidence</h3>${d.evidence}</div>` : "") + d.extra;
+  $("drawer").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false"); $("scrim").classList.add("open");
+  document.querySelectorAll(".row.active").forEach(r => r.classList.remove("active"));
+  document.querySelectorAll(`.row[data-k="${CSS.escape(k)}"]`).forEach(r => r.classList.add("active"));
+  if (focus !== false) $("d-body").focus({ preventScroll: true });
+  $("d-body").scrollTop = 0;
+  try { history.replaceState(null, "", "#lead=" + encodeURIComponent(k)); } catch (e) {}
+}
+function closeDrawer() {
+  if (!UI.open) return;
+  const k = UI.open; UI.open = null;
+  $("drawer").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); $("scrim").classList.remove("open");
+  document.querySelectorAll(".row.active").forEach(r => r.classList.remove("active"));
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  const row = document.querySelector(`.row[data-k="${CSS.escape(k)}"]`); if (row) row.focus({ preventScroll: true });
+}
+function refreshAfterChange(k) {
+  if (UI.view === "leads") { renderLeads(); renderSummary(); } else renderPipeline();
+  if (UI.view === "leads") $("pl-count").textContent = pipelineLeads().filter(l => stageOf(l) !== "Disqualified").length;
+  fillOwnerSelect();
+  if (UI.open === k) { const keepY = $("d-body").scrollTop; openDrawer(k, false); $("d-body").scrollTop = keepY; }
+}
+
+// ---------- API actions ----------
+async function apiPost(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j && j.error) || ("Request failed (HTTP " + r.status + ")"));
+  return j;
+}
+function needMe() {
+  const me = getMe();
+  if (!me || !me.name) { toast("Choose who you are first (top right)."); $("me-sel").focus(); return null; }
+  return me;
+}
+async function act(kind, l, extra) {
+  const me = needMe(); if (!me) { if (UI.open) openDrawer(UI.open, false); return; }
+  const base = { board: l.board, lead_id: l.id, title: String(l.title || "").slice(0, 160), by: me.name };
+  try {
+    if (kind === "assign") {
+      const j = await apiPost("/api/allocate", { ...base, email: extra.email, name: extra.name });
+      TRACKING[l.k] = j.record; toast("Assigned to " + extra.name);
+    } else if (kind === "unassign") {
+      await apiPost("/api/unallocate", { board: l.board, lead_id: l.id });
+      const r = TRACKING[l.k];
+      if (r) { r.name = ""; r.email = ""; if (r.stage === "Assigned") r.stage = "New"; if (r.stage === "New" && !(r.followups || []).length) delete TRACKING[l.k]; }
+      toast("Unassigned");
+    } else if (kind === "stage") {
+      const j = await apiPost("/api/stage", { ...base, stage: extra.stage });
+      TRACKING[l.k] = j.record;
+      toast(extra.stage === "Disqualified" ? "Disqualified: hidden from Leads, still listed in Pipeline" : "Stage set to " + extra.stage);
+    } else if (kind === "fu") {
+      const j = await apiPost("/api/followup", { ...base, text: extra.text });
+      const r = TRACKING[l.k] || (TRACKING[l.k] = { board: l.board, lead_id: String(l.id), title: base.title, name: "", email: "", stage: "New", followups: [] });
+      r.followups = r.followups || []; r.followups.push(j.item); r.updated = j.item.ts;
+      toast("Follow-up added");
+    } else if (kind === "toggle") {
+      const j = await apiPost("/api/followup/toggle", { board: l.board, lead_id: l.id, item_id: extra.id, done: extra.done, by: me.name });
+      const r = TRACKING[l.k]; const it = r && (r.followups || []).find(f => String(f.id) === String(extra.id));
+      if (it) { it.done = j.item.done; it.done_ts = j.item.done_ts; }
+    }
+  } catch (e) { toast(e.message); }
+  refreshAfterChange(l.k);
+}
+
+// ---------- events ----------
+function currentLead() { return UI.open && (BYKEY.get(UI.open) || pipelineLeads().find(x => x.k === UI.open)); }
+document.addEventListener("click", e => {
+  const row = e.target.closest(".row"); if (row) { openDrawer(row.dataset.k); return; }
+  const st = e.target.closest("[data-stream]");
+  if (st) { UI.stream = st.dataset.stream; UI.page = 1; fillSourceSelect(); renderLeads(); return; }
+  const pg = e.target.closest("[data-pager]");
+  if (pg && !pg.disabled) {
+    const p = Number(pg.dataset.page);
+    if (pg.dataset.pager === "leads") { UI.page = p; renderLeads(); $("view-leads").scrollIntoView({ block: "start" }); }
+    else { UI.plPage = p; renderPipeline(); $("view-pipeline").scrollIntoView({ block: "start" }); }
+    return;
+  }
+  const ps = e.target.closest("[data-plstage]"); if (ps) { UI.plStage = ps.dataset.plstage; UI.plPage = 1; renderPipeline(); return; }
+  const a = e.target.closest("[data-act]");
+  if (a) {
+    const l = currentLead(); if (!l) return;
+    if (a.dataset.act === "assign") {
+      const sel = $("w-owner"); if (!sel || !sel.value) { toast("Choose a salesperson to assign"); sel && sel.focus(); return; }
+      act("assign", l, { email: sel.value, name: sel.options[sel.selectedIndex].dataset.name || sel.options[sel.selectedIndex].textContent });
+    } else if (a.dataset.act === "assign-me") { const me = getMe(); act("assign", l, { email: me.email, name: me.name }); }
+    else if (a.dataset.act === "unassign") act("unassign", l);
+    else if (a.dataset.act === "fu") { const t = ($("w-fu").value || "").trim(); if (!t) { $("w-fu").focus(); return; } act("fu", l, { text: t }); }
+    return;
+  }
+  const rf = e.target.closest("[data-remove-fire]");
+  if (rf) { removeIncident(rf.dataset.removeFire); return; }
+  if (e.target.id === "scrim" || e.target.closest("#d-close")) closeDrawer();
 });
+document.addEventListener("change", e => {
+  if (e.target.id === "w-stage") { const l = currentLead(); if (l) act("stage", l, { stage: e.target.value }); return; }
+  if (e.target.dataset && e.target.dataset.fu) { const l = currentLead(); if (l) act("toggle", l, { id: e.target.dataset.fu, done: e.target.checked }); return; }
+  if (e.target.dataset && e.target.dataset.size) { UI.size = Number(e.target.value); UI.page = 1; UI.plPage = 1; UI.view === "leads" ? renderLeads() : renderPipeline(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && UI.open && !$("log-dlg").open) closeDrawer();
+  if (e.key === "Enter" && e.target.id === "w-fu") { e.preventDefault(); const l = currentLead(); const t = e.target.value.trim(); if (l && t) act("fu", l, { text: t }); }
+});
+const leadsInput = debounce(() => { UI.page = 1; renderLeads(); }, 150);
+$("q").addEventListener("input", leadsInput);
+["f-lvl", "f-tstage", "f-new", "f-unas", "f-sort"].forEach(id => $(id).addEventListener("change", () => { UI.page = 1; renderLeads(); }));
+$("f-src").addEventListener("change", () => { $("f-tstage").hidden = $("f-src").value !== "tenders"; if ($("f-tstage").hidden) $("f-tstage").value = ""; UI.page = 1; renderLeads(); });
+$("plq").addEventListener("input", debounce(() => { UI.plPage = 1; renderPipeline(); }, 150));
+["pl-owner", "pl-open"].forEach(id => $(id).addEventListener("change", () => { UI.plPage = 1; renderPipeline(); }));
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+function showView(v) {
+  UI.view = v;
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === v)));
+  $("view-leads").hidden = v !== "leads"; $("view-pipeline").hidden = v !== "pipeline";
+  closeDrawer();
+  v === "leads" ? renderLeads() : renderPipeline();
+}
 
-// ---- tenders render ----
-function tendersRender(){
-  const t=TENDERS;
-  const list=document.getElementById("t-list");
-  if(!t||!t.leads){list.innerHTML='<div class="soon">No tender data yet — the daily crawl will populate this.</div>';return;}
-  const g=t.generated_at?new Date(t.generated_at):null;
-  document.getElementById("t-last").innerHTML=g?g.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+"<br>"+g.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"—";
-  document.getElementById("t-total").textContent=t.count||0;
-  document.getElementById("t-open").textContent=t.open||0;
-  document.getElementById("t-awarded").textContent=t.awarded||0;
-  document.getElementById("t-new").textContent=(t.new||[]).length;
-  function draw(){
-    const q=document.getElementById("tq").value.toLowerCase();
-    const st=document.getElementById("t-stage").value;
-    const rows=t.leads.filter(l=>{
-      if(q && !((l.title+" "+l.buyer+" "+(l.locality||"")).toLowerCase().includes(q))) return false;
-      if(st && l.stage!==st) return false;
-      return true;
-    });
-    if(!rows.length){list.innerHTML='<div class="soon"><b>No accommodation-related tenders in the current window.</b><br>The crawl scans the most recent Find a Tender notices each day and keeps any that match accommodation keywords / CPV codes.</div>';return;}
-    list.innerHTML=rows.map(l=>{
-      const kws=(l.matched&&l.matched.keywords)||[];
-      const why="A public body is procuring accommodation-related services or works — a direct requirement TheSqua.re can bid to serve"+(kws.length?" (matched: "+kws.join(", ")+")":"")+".";
-      const val=l.value_amount!=null?" · "+money(l.value_amount,l.value_currency):"";
-      const ev=[l.description,
-        (l.stage||"")+" · "+(l.buyer||"")+(l.locality?" · "+l.locality:"")+val+(l.deadline?" · closes "+l.deadline.slice(0,10):"")+(l.supplier?" · won by "+l.supplier:"")];
-      if(l.matched&&l.matched.cpv&&l.matched.cpv.length) ev.push("CPV: "+l.matched.cpv.join("; "));
-      return acard({cls:"s3", title:l.title, level:"EXPLICIT", isNew:(t.new||[]).includes(l.id),
-        board:"tenders", lead_id:l.id, badges:ownerTag(l),
-        meta:`<span class="fsev2">${esc(l.stage||"—")}</span> · <b>${esc(l.buyer||"—")}</b>${l.locality?" · "+esc(l.locality):""}${esc(val)}`,
-        why, size:sizeEstimate({value:l.value_amount}), evidence:ev, terms:kws, url:l.url, urlLabel:"View notice ↗",
-        extra:l.buyer_email?`<a class="btn s" href="mailto:${esc(l.buyer_email)}">✉ ${esc(l.buyer_email)}</a>`:""});
-    }).join("");
-  }
-  ["tq","t-stage"].forEach(id=>document.getElementById(id).addEventListener("input",draw));
-  draw();
+// "You are"
+function initMe() {
+  const sel = $("me-sel");
+  sel.innerHTML = `<option value="">choose…</option>` + PEOPLE.map(p => `<option value="${esc(p.email)}">${esc(p.name)}</option>`).join("");
+  const me = getMe();
+  if (me && me.email) { if (![...sel.options].some(o => o.value === me.email)) sel.add(new Option(me.name, me.email)); sel.value = me.email; }
+  sel.onchange = () => {
+    const email = sel.value;
+    setMe(email ? { name: sel.options[sel.selectedIndex].textContent, email } : null);
+    if (UI.open) openDrawer(UI.open, false);
+    if (UI.view === "pipeline") renderPipeline();
+  };
 }
-tendersRender();
 
-// ---- corp: infrastructure wins render ----
-function infraRender(){
-  const f=CORP_INFRA;
-  const list=document.getElementById("i-list");
-  if(!list) return;
-  if(!f||!f.leads){list.innerHTML='<div class="soon">No data yet — the daily crawl will populate this.</div>';return;}
-  const g=f.generated_at?new Date(f.generated_at):null;
-  document.getElementById("i-last").innerHTML=g?g.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+"<br>"+g.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"—";
-  document.getElementById("i-total").textContent=f.count||0;
-  document.getElementById("i-new").textContent=(f.new||[]).length;
-  function draw(){
-    const q=document.getElementById("iq").value.toLowerCase();
-    const rows=f.leads.filter(l=>!q||((l.title+" "+l.buyer+" "+(l.suppliers||[]).join(" ")).toLowerCase().includes(q)));
-    if(!rows.length){list.innerHTML='<div class="soon"><b>No large infrastructure awards in the current window.</b><br>The crawl keeps construction / civil-engineering / rail awards ≥ £10m from the most recent Find a Tender notices.</div>';return;}
-    list.innerHTML=rows.map(l=>{
-      const sup=(l.suppliers||[]).join(", ")||"—";
-      const hits=accomHits(l.title+" "+(l.cpv||[]).join(" "));
-      const level=hits.length?"EXPLICIT":"MOBILISATION";
-      const why=level==="EXPLICIT"
-        ? "This award explicitly involves accommodation / housing works — a direct opportunity (matched: "+hits.join(", ")+")."
-        : money(l.value_amount,l.value_currency)+" "+(l.category||"works")+" contract won by "+sup+". A large project team mobilises"+(l.locality?" in "+l.locality:"")+" for the build — a window for contractor & relocation accommodation near site.";
-      const ev=[l.title, money(l.value_amount,l.value_currency)+" · "+(l.category||"")+" · awarded "+((l.date||"").slice(0,10)),
-        "Buyer: "+(l.buyer||"—")+(l.locality?" ("+l.locality+")":""), "Won by: "+sup];
-      if((l.cpv||[]).length) ev.push("CPV: "+l.cpv.join("; "));
-      return acard({cls:"s2", title:l.title, level, isNew:(f.new||[]).includes(l.id),
-        board:"infra", lead_id:l.id, badges:ownerTag(l),
-        meta:`<b>${esc(money(l.value_amount,l.value_currency))}</b> · ${esc(l.buyer||"—")} · awarded ${esc((l.date||"").slice(0,10))}`,
-        why, size:sizeEstimate({value:l.value_amount}), evidence:ev, terms:hits, url:l.url, urlLabel:"View award ↗"});
-    }).join("");
-  }
-  document.getElementById("iq").addEventListener("input",draw);
-  draw();
+// Log / remove incidents
+$("log-btn").addEventListener("click", () => { if (!needMe()) return; $("log-dlg").showModal(); $("li-title").focus(); });
+$("li-cancel").addEventListener("click", () => $("log-dlg").close());
+$("log-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const me = needMe(); if (!me) return;
+  const title = $("li-title").value.trim(); if (!title) { $("li-title").focus(); return; }
+  $("li-save").disabled = true;
+  try {
+    const j = await apiPost("/api/fire/add", { title, location: title, cause: $("li-cause").value, households: $("li-hh").value.trim(),
+      source_url: $("li-src").value.trim(), note: $("li-note").value.trim(), by: me.name });
+    D.fires = D.fires || { items: [] }; D.fires.items = [j.item].concat(D.fires.items || []);
+    $("log-form").reset(); $("log-dlg").close();
+    buildLeads(); fillSourceSelect(); renderSummary(); renderLeads();
+    toast("Incident added"); openDrawer(akey("fires", j.item.id));
+  } catch (err) { toast(err.message); }
+  $("li-save").disabled = false;
+});
+async function removeIncident(id) {
+  const l = BYKEY.get(akey("fires", id));
+  if (!confirm("Remove this incident for everyone?\n\n" + (l ? l.title : id))) return;
+  try {
+    await apiPost("/api/fire/remove", { id });
+    D.fires.items = (D.fires.items || []).filter(x => x.id !== id);
+    closeDrawer(); buildLeads(); fillSourceSelect(); renderSummary(); renderLeads();
+    toast("Incident removed");
+  } catch (err) { toast(err.message); }
 }
-infraRender();
 
-// ---- corp: prospect triggers render ----
-function prospectRender(){
-  const f=PROSPECTS;
-  const list=document.getElementById("p-list");
-  if(!list) return;
-  if(!f){list.innerHTML='<div class="soon"><b>Roster not loaded yet.</b><br>Upload your Salesforce account report, then the daily crawl will surface any account that wins a public contract.</div>';return;}
-  const g=f.generated_at?new Date(f.generated_at):null;
-  document.getElementById("p-last").innerHTML=g?g.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+"<br>"+g.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"—";
-  document.getElementById("p-total").textContent=f.count||0;
-  document.getElementById("p-new").textContent=(f.new||[]).length;
-  document.getElementById("p-roster").textContent=(f.roster_size||0).toLocaleString();
-  const owners=[...new Set((f.leads||[]).map(l=>l.owner))].sort();
-  const sel=document.getElementById("powner");
-  owners.forEach(o=>{const opt=document.createElement("option");opt.value=o;opt.textContent=o;sel.appendChild(opt);});
-  function draw(){
-    const q=document.getElementById("pq").value.toLowerCase();
-    const ow=sel.value;
-    const rows=(f.leads||[]).filter(l=>(!ow||l.owner===ow)&&(!q||((l.account+" "+l.owner+" "+l.buyer+" "+l.contract_title+" "+l.matched_supplier).toLowerCase().includes(q))));
-    if(!rows.length){list.innerHTML='<div class="soon"><b>No account matches in the current award window.</b><br>The crawl checks the most recent Find a Tender award notices against your '+((f.roster_size||0).toLocaleString())+' accounts. Matches appear here the day an account wins.</div>';return;}
-    list.innerHTML=rows.map(l=>{
-      const val=l.value_amount!=null?" · "+money(l.value_amount,l.value_currency):"";
-      const why=l.account+" won \""+l.contract_title+"\" ("+(l.buyer||"")+"). Their team mobilises to deliver it — a warm, verifiable accommodation conversation for account owner "+l.owner+".";
-      const ev=[l.contract_title, "Buyer: "+(l.buyer||"—")+val+" · awarded "+((l.date||"").slice(0,10)),
-        "FTS winner (verbatim): "+l.matched_supplier, "Route to: "+l.owner+(l.domain?" · "+l.domain:"")];
-      const nameBadge=l.match_type==="partial"?' <span class="badge b-risk" title="Name match — verify same legal entity">NAME MATCH</span>':'';
-      return acard({cls:"s2", title:l.account, badges:nameBadge, level:"MOBILISATION", isNew:(f.new||[]).includes(l.id),
-        board:"prospects", lead_id:l.id,
-        meta:`won <b>${esc(l.contract_title)}</b>`,
-        why, size:sizeEstimate({value:l.value_amount}), evidence:ev, terms:accomHits(l.contract_title), url:l.url, urlLabel:"View award ↗"});
-    }).join("");
-  }
-  document.getElementById("pq").addEventListener("input",draw);
-  sel.addEventListener("change",draw);
-  draw();
+// Deep links: #floods, #tenders, #prospects… from the email digest, #lead=board::id, #pipeline
+function applyHash() {
+  const h = decodeURIComponent((location.hash || "").slice(1));
+  if (!h) return;
+  if (h === "pipeline") { showView("pipeline"); return; }
+  if (h.startsWith("lead=")) { const k = h.slice(5); if (BYKEY.has(k) || TRACKING[k]) openDrawer(k); return; }
+  const src = HASH_SOURCE[h];
+  if (src) {
+    $("q").value = ""; $("f-lvl").value = ""; $("f-tstage").value = ""; $("f-new").checked = false; $("f-unas").checked = false;
+    if (UI.view !== "leads") showView("leads");
+    UI.stream = SOURCES[src].stream; fillSourceSelect(); $("f-src").value = src; $("f-tstage").hidden = src !== "tenders"; UI.page = 1; renderLeads(); }
 }
-prospectRender();
 
-// ---- corp: London / UK moves render (verified projects + news signals) ----
-function renderMoves(f, p){
-  const pl=document.getElementById(p+"-proj-list"), nl=document.getElementById(p+"-news-list");
-  if(!pl||!nl) return;
-  const g=f&&f.generated_at?new Date(f.generated_at):null;
-  document.getElementById(p+"-last").innerHTML=g?g.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+"<br>"+g.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"—";
-  const region=p==="uk"?"on site":"in London";
-  const projects=(f&&f.projects)||[];
-  // news: keep only accommodation-adjacent headlines (drops general-news noise)
-  const news=((f&&f.news)||[]).filter(x=>NEWS_RE.test(x.title||"")||accomHits(x.title).length);
-  document.getElementById(p+"-proj").textContent=projects.length;
-  document.getElementById(p+"-news").textContent=news.length;
-  document.getElementById(p+"-new").textContent=projects.filter(x=>x.is_new).length+news.filter(x=>x.is_new).length;
-  const q0=document.getElementById(p+"q");
-  function draw(){
-    const q=q0.value.toLowerCase();
-    const pr=projects.filter(x=>!q||((x.title+" "+x.buyer+" "+(x.locality||"")+" "+(x.suppliers||[]).join(" ")).toLowerCase().includes(q)));
-    pl.innerHTML=pr.length?pr.map(x=>{
-      const sup=(x.suppliers||[]).join(", ")||"—";
-      const hits=accomHits(x.title+" "+(x.cpv||[]).join(" "));
-      const level=hits.length?"EXPLICIT":"MOBILISATION";
-      const locPart=(x.locality&&!new RegExp("\\b"+x.locality.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i").test(region))?" ("+x.locality+")":"";
-      const why=level==="EXPLICIT"
-        ? "This award explicitly involves accommodation / housing works — a direct opportunity (matched: "+hits.join(", ")+")."
-        : money(x.value_amount,x.value_currency)+" contract won by "+sup+". A project team mobilises "+region+locPart+" — a window for contractor & relocation accommodation.";
-      const ev=[x.title, money(x.value_amount,x.value_currency)+" · awarded "+((x.date||"").slice(0,10)),
-        "Buyer: "+(x.buyer||"—")+(x.locality?" ("+x.locality+")":""), "Won by: "+sup];
-      return acard({cls:"s2", title:x.title, level, isNew:x.is_new,
-        board:p, lead_id:x.id, badges:ownerTag(x),
-        meta:`<b>${esc(money(x.value_amount,x.value_currency))}</b> · ${esc(x.buyer||"—")} · awarded ${esc((x.date||"").slice(0,10))}`,
-        why, size:sizeEstimate({value:x.value_amount}), evidence:ev, terms:hits, url:x.url, urlLabel:"View award ↗"});
-    }).join(""):'<div class="soon">No public-project awards (≥ £1m) with an accommodation angle in the current window.</div>';
-    const nw=news.filter(x=>!q||((x.title+" "+(x.publisher||"")).toLowerCase().includes(q)));
-    nl.innerHTML=nw.length?nw.map(x=>{
-      const why="News signal — possible office move / expansion / relocation. Watch for corporate accommodation demand; qualify before outreach.";
-      const ev=[(x.publisher||"news")+(x.pubDate?" · "+x.pubDate.slice(0,10):"")];
-      return acard({cls:"s3", title:x.title, level:"HINT", isNew:x.is_new,
-        meta:`${esc(x.publisher||"news")}${x.pubDate?" · "+esc(x.pubDate.slice(0,10)):""}`,
-        why, size:sizeEstimate({news:true}), evidence:ev, terms:accomHits(x.title), url:x.link, urlLabel:"Read article ↗"});
-    }).join(""):'<div class="soon">No accommodation-relevant news signals in the current window.</div>';
-  }
-  q0.addEventListener("input",draw);
-  draw();
+// ---------- load ----------
+async function getJSON(url) {
+  const r = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
 }
-renderMoves(HQMOVES,"hq");
-renderMoves(UKMOVES,"uk");
-
-// ---- Top signals: aggregate every accommodation signal across all boards ----
-function collectSignals(){
-  const out=[];
-  (cases||[]).forEach(c=>{const st=c.decant&&c.decant.status; if(st!==S.D&&st!==S.A) return;
-    out.push({board:"Decant housing", title:c.title, level:"EXPLICIT",
-      why:"Tribunal decision references "+(st===S.D?"a decant":"alternative / temporary accommodation")+" — occupants displaced or to be rehoused.",
-      size:sizeEstimate({}), value:null, meta:esc((c.sub_category||"case")+" · decided "+(c.decision_date||"—")),
-      evidence:[(c.decant.dates_in_evidence||[]).length?"Dates in evidence: "+c.decant.dates_in_evidence.join(" · "):""], terms:["decant"], url:c.url, urlLabel:"View on GOV.UK ↗"});});
-  ((FLOODS&&FLOODS.leads)||[]).forEach(l=>{const sev=l.severity_level||3;
-    out.push({board:"Floods", title:l.area, level:sev===3?"HINT":"MOBILISATION",
-      why:"Active "+(l.severity||"flood alert")+" — homes at risk may be evacuated; emergency accommodation window.",
-      size:sizeEstimate({severity:sev}), value:null, meta:esc((l.severity||"")+" · "+(l.county||l.region||"")),
-      evidence:[l.message], terms:accomHits(l.message), url:"https://check-for-flooding.service.gov.uk/", urlLabel:"Check for flooding ↗"});});
-  ((FIRES&&FIRES.items)||[]).forEach(it=>{const man=it.kind==="manual";const cz=it.cause||(man?"other":"fire");
-    const cw=cz==="fire"?"fire":cz==="structural"?"structural/safety fault":cz==="gas"?"gas incident":cz==="flood"?"flood":cz==="eviction"?"eviction/closure":"incident";
-    out.push({board:"Emergency displacement", title:it.title, level:man?"MOBILISATION":"HINT",
-      why:man?("Reported "+cw+" — residents displaced"+(it.households?(" ("+it.households+" households)"):"")+"; emergency accommodation needed now."):("News: a "+cw+" that may displace residents — emergency accommodation window if homes are unusable. Qualify."),
-      size:man?(it.households?("~"+it.households+" households (reported)"):"scale to confirm"):"scale unknown until qualified", value:null,
-      meta:esc((man?("reported by "+(it.added_by||"team")):(it.publisher||"news"))+" · "+cw),
-      evidence:[man?(it.note||""):((it.publisher||"news")+(it.pubDate?(" · "+it.pubDate.slice(0,10)):""))].filter(Boolean),
-      terms:accomHits((it.title||"")+" "+(it.note||"")), url:(man?(it.source_url||"#"):it.link), urlLabel:man?"Open source ↗":"Read article ↗"});});
-  ((TENDERS&&TENDERS.leads)||[]).forEach(l=>{const kws=(l.matched&&l.matched.keywords)||[];
-    out.push({board:"Govt tenders", title:l.title, level:"EXPLICIT",
-      why:"Public body is procuring accommodation-related services / works"+(kws.length?" (matched: "+kws.join(", ")+")":"")+".",
-      size:sizeEstimate({value:l.value_amount}), value:l.value_amount, meta:esc((l.stage||"")+" · "+(l.buyer||"")),
-      evidence:[l.description], terms:kws, url:l.url, urlLabel:"View notice ↗"});});
-  ((CORP_INFRA&&CORP_INFRA.leads)||[]).forEach(l=>{const hits=accomHits(l.title+" "+(l.cpv||[]).join(" "));const sup=(l.suppliers||[]).join(", ")||"—";
-    out.push({board:"UK infra wins", title:l.title, level:hits.length?"EXPLICIT":"MOBILISATION",
-      why:money(l.value_amount,l.value_currency)+" works award won by "+sup+" — a project team mobilises for the build.",
-      size:sizeEstimate({value:l.value_amount}), value:l.value_amount, meta:esc(money(l.value_amount,l.value_currency)+" · "+(l.buyer||"")),
-      evidence:["Won by: "+sup], terms:hits, url:l.url, urlLabel:"View award ↗"});});
-  [["London projects",HQMOVES],["UK projects",UKMOVES]].forEach(function(t){var bn=t[0],src=t[1];((src&&src.projects)||[]).forEach(function(x){var hits=accomHits(x.title+" "+(x.cpv||[]).join(" "));var sup=(x.suppliers||[]).join(", ")||"—";
-    out.push({board:bn, title:x.title, level:hits.length?"EXPLICIT":"MOBILISATION",
-      why:money(x.value_amount,x.value_currency)+" contract won by "+sup+" — a project team mobilises.",
-      size:sizeEstimate({value:x.value_amount}), value:x.value_amount, meta:esc(money(x.value_amount,x.value_currency)+" · "+(x.buyer||"")),
-      evidence:["Won by: "+sup], terms:hits, url:x.url, urlLabel:"View award ↗"});});});
-  ((PROSPECTS&&PROSPECTS.leads)||[]).forEach(l=>out.push({board:"Prospect triggers", title:l.account+" — "+l.contract_title, level:"MOBILISATION",
-      why:l.account+" won a public contract — their team mobilises; a warm accommodation conversation for "+l.owner+".",
-      size:sizeEstimate({value:l.value_amount}), value:l.value_amount, meta:esc("owner "+l.owner),
-      evidence:["FTS winner: "+l.matched_supplier], terms:accomHits(l.contract_title), url:l.url, urlLabel:"View award ↗"}));
-  [["London news",HQMOVES],["UK news",UKMOVES]].forEach(function(t){var bn=t[0],src=t[1];(((src&&src.news)||[]).filter(function(x){return NEWS_RE.test(x.title||"")||accomHits(x.title).length;})).forEach(function(x){
-    out.push({board:bn, title:x.title, level:"HINT", why:"News signal — possible office move / expansion / relocation. Qualify before outreach.",
-      size:sizeEstimate({news:true}), value:null, meta:esc((x.publisher||"news")+(x.pubDate?" · "+x.pubDate.slice(0,10):"")),
-      evidence:[], terms:accomHits(x.title), url:x.link, urlLabel:"Read article ↗"});});});
-  return out;
+async function load() {
+  const names = Object.keys(API);
+  const res = await Promise.allSettled(names.map(n => getJSON(API[n])));
+  const failed = [];
+  res.forEach((r, i) => { if (r.status === "fulfilled") D[names[i]] = r.value; else failed.push(names[i]); });
+  TRACKING = (D.pipeline && D.pipeline.tracking) || {};
+  STAGES = (D.pipeline && D.pipeline.stages && D.pipeline.stages.length) ? D.pipeline.stages : DEFAULT_STAGES;
+  PEOPLE = (D.people && D.people.people) || [];
+  const notes = [];
+  if (failed.length) notes.push("Some data didn't load (" + failed.join(", ") + "). The rest is shown; reload to try again.");
+  const newsErr = [D.fires && D.fires.news_error, D.hq && D.hq.news_error, D.uk && D.uk.news_error, D.events && D.events.news_error, D.acctnews && D.acctnews.news_error].filter(Boolean);
+  if (newsErr.length) notes.push("The news feed had a problem on the last crawl, so earlier headlines are shown.");
+  if (D.regen && D.regen.list_changed) notes.push("The GLA has published a newer estate regeneration list. Until it's loaded, the regeneration leads come from the list updated " + fmtDate(D.regen.list_updated) + ".");
+  $("notices").innerHTML = notes.map(n => `<p class="notice">${esc(n)}</p>`).join("");
+  const gen = (D.cases && D.cases.generated_at) || (D.tenders && D.tenders.generated_at) || "";
+  $("crawl").textContent = gen ? "Last crawl " + fmtDate(gen, true) : "No crawl yet";
+  $("crawl").title = gen;
+  buildLeads();
+  initMe(); fillSourceSelect(); fillOwnerSelect(); renderSummary(); renderLeads();
+  $("pl-count").textContent = pipelineLeads().filter(l => stageOf(l) !== "Disqualified").length;
+  $("foot").textContent = "Sources: GOV.UK tribunal decisions and Upper Tribunal judgments, GLA estate regeneration ballots, Environment Agency flood warnings, Met Office warnings, Find a Tender notices and awards, the Home Office sponsor register, Planning Inspectorate infrastructure projects, " + ((D.chmoves && !D.chmoves.disabled) ? "Companies House, " : "") + "GNews headlines, and your Salesforce account list. Every signal comes from verbatim source text. Scale estimates are rough, so verify them before acting.";
+  applyHash();
 }
-function topSignalsRender(){
-  const list=document.getElementById("top-list"); if(!list) return;
-  const rank={EXPLICIT:0,MOBILISATION:1,HINT:2};
-  const sigs=collectSignals().sort((a,b)=>(rank[a.level]-rank[b.level])||((b.value||0)-(a.value||0)));
-  try{const g=new Date(DATA.generated_at);document.getElementById("s-last").innerHTML=g.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+"<br>"+g.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});}catch(e){}
-  document.getElementById("s-total").textContent=sigs.length;
-  document.getElementById("s-explicit").textContent=sigs.filter(s=>s.level==="EXPLICIT").length;
-  document.getElementById("s-mob").textContent=sigs.filter(s=>s.level==="MOBILISATION").length;
-  document.getElementById("s-hint").textContent=sigs.filter(s=>s.level==="HINT").length;
-  const bsel=document.getElementById("s-board");
-  [...new Set(sigs.map(s=>s.board))].sort().forEach(b=>{const o=document.createElement("option");o.value=b;o.textContent=b;bsel.appendChild(o);});
-  const lsel=document.getElementById("s-level"), q0=document.getElementById("sq");
-  function draw(){
-    const q=q0.value.toLowerCase(), lv=lsel.value, bd=bsel.value;
-    const rows=sigs.filter(s=>(!lv||s.level===lv)&&(!bd||s.board===bd)&&(!q||((s.title+" "+s.board).toLowerCase().includes(q)))).slice(0,80);
-    if(!rows.length){list.innerHTML='<div class="soon">No accommodation signals match.</div>';return;}
-    list.innerHTML=rows.map(s=>acard({cls:s.level==="EXPLICIT"?"s1":s.level==="MOBILISATION"?"s2":"s3", title:s.title,
-      badges:' <span class="badge" style="background:var(--panel2);border:1px solid var(--line);color:var(--mut)">'+esc(s.board)+'</span>',
-      level:s.level, why:s.why, size:s.size, meta:s.meta||"", evidence:s.evidence||[], terms:s.terms||[], url:s.url, urlLabel:s.urlLabel})).join("");
-  }
-  q0.addEventListener("input",draw); lsel.addEventListener("change",draw); bsel.addEventListener("change",draw);
-  draw();
-}
-topSignalsRender();
-
-// ===== Pipeline management tab =====
-const BOARD_LABELS={decant:"Decant housing",floods:"Floods",fires:"Emergency displacement",tenders:"Govt tenders",infra:"UK infra",prospects:"Prospect",hq:"London move",uk:"UK move"};
-// Enumerate every trackable lead across boards (ids match the backend board map).
-function enumerateLeads(){
-  const out=[];
-  // uses RAWLEADS (pre-disqualify) so the pipeline still lists disqualified leads
-  RAWLEADS.decant.forEach(c=>{const st=c.decant&&c.decant.status;if(st!==S.D&&st!==S.A)return;
-    out.push({board:"decant",id:c.slug,title:c.title,url:c.url});});
-  RAWLEADS.floods.forEach(l=>out.push({board:"floods",id:l.id,title:l.area,url:"https://check-for-flooding.service.gov.uk/"}));
-  RAWLEADS.fires.forEach(it=>out.push({board:"fires",id:it.id,title:it.title,url:(it.kind==="manual"?(it.source_url||"#"):it.link)}));
-  RAWLEADS.tenders.forEach(l=>out.push({board:"tenders",id:l.id,title:l.title,url:l.url}));
-  RAWLEADS.infra.forEach(l=>out.push({board:"infra",id:l.id,title:l.title,url:l.url}));
-  RAWLEADS.prospects.forEach(l=>out.push({board:"prospects",id:l.id,title:(l.account+" — "+l.contract_title),url:l.url}));
-  RAWLEADS.hq.forEach(x=>out.push({board:"hq",id:x.id,title:x.title,url:x.url}));
-  RAWLEADS.uk.forEach(x=>out.push({board:"uk",id:x.id,title:x.title,url:x.url}));
-  return out;
-}
-function pipelineRows(){
-  const leads=enumerateLeads();
-  const seen=new Set(leads.map(l=>akey(l.board,l.id)));
-  // keep tracked leads that dropped out of the latest crawl (don't lose active work)
-  Object.keys(TRACKING).forEach(k=>{if(seen.has(k))return;const r=TRACKING[k];leads.push({board:r.board,id:r.lead_id,title:r.title||k,url:"#",absent:true});});
-  return leads.map(l=>{const rec=TRACKING[akey(l.board,l.id)]||null;
-    const fus=(rec&&rec.followups)||[];const fopen=fus.filter(f=>!f.done).length;
-    return {...l,stage:rec&&rec.stage?rec.stage:"New",owner:rec&&rec.email?(rec.name||rec.email):"",
-      upd:rec?(rec.updated||rec.stage_at||rec.allocated_at||""):"",futotal:fus.length,fopen:fopen,assigned:!!(rec&&rec.email)};});
-}
-function pipelineDraw(){
-  if(!document.getElementById("pl-tb"))return;
-  const rows=pipelineRows();
-  const active=rows.filter(r=>r.stage!=="Disqualified");   // KPIs exclude disqualified
-  const disq=rows.length-active.length;
-  const assigned=active.filter(r=>r.assigned).length;
-  document.getElementById("pl-total").textContent=active.length;
-  document.getElementById("pl-assigned").textContent=assigned;
-  document.getElementById("pl-unassigned").textContent=active.length-assigned;
-  document.getElementById("pl-won").textContent=active.filter(r=>r.stage==="Won").length;
-  document.getElementById("pl-active").textContent=active.filter(r=>["Qualified","Contacted","Proposal","Negotiation"].includes(r.stage)).length;
-  const de=document.getElementById("pl-disq");if(de)de.textContent=disq;
-  const cnt={};STAGES.forEach(s=>cnt[s]=0);rows.forEach(r=>{cnt[r.stage]=(cnt[r.stage]||0)+1;});
-  document.getElementById("pl-stagetags").innerHTML=STAGES.map(s=>`<span class="tg"><span class="stg ${stgCls(s)}" style="border:none;padding:1px 7px">${esc(s)}</span><b>${cnt[s]}</b></span>`).join("");
-  const q=(document.getElementById("plq").value||"").toLowerCase();
-  const fst=document.getElementById("pl-fstage").value,fow=document.getElementById("pl-fowner").value,
-        fbd=document.getElementById("pl-fboard").value,fas=document.getElementById("pl-fassign").value;
-  const tb=document.getElementById("pl-tb");tb.innerHTML="";
-  rows.filter(r=>(!q||((r.title+" "+(BOARD_LABELS[r.board]||r.board)+" "+r.owner).toLowerCase().includes(q)))
-      // hide disqualified unless the stage filter is explicitly "Disqualified"
-      &&(fst==="Disqualified"?r.stage==="Disqualified":(r.stage!=="Disqualified"&&(!fst||r.stage===fst)))
-      &&(!fow||r.owner===fow)&&(!fbd||r.board===fbd)
-      &&(!fas||(fas==="assigned"?r.assigned:!r.assigned)))
-    .sort((a,b)=>(b.upd||"").localeCompare(a.upd||"")||a.title.localeCompare(b.title))
-    .forEach(r=>{
-      const tr=document.createElement("tr");tr.className="prow";
-      tr.innerHTML=`<td><span class="chev">▶</span></td>`+
-        `<td><b>${esc(r.title.slice(0,90))}</b>${r.absent?' <span class="badge b-unscanned">not in latest crawl</span>':''}</td>`+
-        `<td>${esc(BOARD_LABELS[r.board]||r.board)}</td>`+
-        `<td>${r.owner?esc(r.owner):'<span style="color:var(--mut)">— unassigned</span>'}</td>`+
-        `<td><span class="stg ${stgCls(r.stage)}">${esc(r.stage)}</span></td>`+
-        `<td style="color:var(--mut);white-space:nowrap">${r.upd?esc(fmtTs(r.upd)):"—"}</td>`+
-        `<td>${r.futotal?('<b style="color:'+(r.fopen?"var(--amber)":"var(--green)")+'">'+r.fopen+' open</b> / '+r.futotal):'<span style="color:var(--mut)">—</span>'}</td>`;
-      const dt=document.createElement("tr");dt.className="pdetail";
-      dt.innerHTML=`<td colspan="7"><div style="padding:6px 10px 14px">`+
-        `<div class="sub" style="margin:2px 0 8px">${esc(BOARD_LABELS[r.board]||r.board)}${r.url&&r.url!=="#"?' · <a href="'+esc(r.url)+'" target="_blank">open source ↗</a>':""}</div>`+
-        leadTools(r.board,r.id,r.title)+`</div></td>`;
-      tr.onclick=ev=>{if(ev.target.closest(".leadtools"))return;dt.classList.toggle("open");tr.classList.toggle("open-row");};
-      tb.appendChild(tr);tb.appendChild(dt);
-    });
-}
-(function pipelineInit(){
-  const fst=document.getElementById("pl-fstage");if(!fst)return;
-  STAGES.forEach(s=>fst.add(new Option(s,s)));
-  const fbd=document.getElementById("pl-fboard");Object.keys(BOARD_LABELS).forEach(b=>fbd.add(new Option(BOARD_LABELS[b],b)));
-  const fow=document.getElementById("pl-fowner");const owners=new Set(SALESPEOPLE.map(p=>p.name));Object.values(TRACKING).forEach(r=>{if(r.name)owners.add(r.name);});[...owners].sort().forEach(o=>fow.add(new Option(o,o)));
-  ["plq","pl-fstage","pl-fowner","pl-fboard","pl-fassign"].forEach(id=>document.getElementById(id).addEventListener("input",pipelineDraw));
-  pipelineDraw();
-})();
-
-// ===== "You are" identity selector =====
-(function initMe(){
-  const sel=document.getElementById("me-sel");if(!sel)return;
-  SALESPEOPLE.forEach(p=>sel.add(new Option(p.name,p.email)));
-  function status(me){document.getElementById("me-status").innerHTML=me?('Acting as <b>'+esc(me.name)+'</b> — assignments, stage changes and notes are logged under your name.'):'Set who you are to assign leads, change stages and post comments.';}
-  const me=getMe();if(me&&me.email){sel.value=me.email;if(sel.value!==me.email){sel.add(new Option(me.name,me.email));sel.value=me.email;}status(me);}
-  sel.addEventListener("change",()=>{const email=sel.value;if(!email){setMe(null);status(null);return;}const name=sel.options[sel.selectedIndex].textContent;setMe({name,email});status({name,email});});
-})();
+window.addEventListener("hashchange", applyHash);
+load().catch(e => { $("list").innerHTML = `<div class="empty"><b>The dashboard couldn't load.</b>${esc(e.message)}. Reload the page to try again.</div>`; });
 </script>
 </body>
 </html>

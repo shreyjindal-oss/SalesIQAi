@@ -1,0 +1,82 @@
+# Test on every push and pull request; deploy main to Cloud Run.
+# Copy this file to .github/workflows/deploy.yml (GitHub only runs workflows from there).
+# One-time setup: run deploy/setup_gcp.sh, then add the GitHub variables and secrets it prints
+# (SENDGRID_API_KEY and GNEWS_API_KEY live here as repository secrets and are copied into
+# Secret Manager on deploy). Until GCP_PROJECT is set, the deploy job is skipped.
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_job:
+        description: "After deploying, run one crawl job now (tenders, signals or main). Blank = don't."
+        required: false
+        default: ""
+      test_email:
+        description: "After deploying, send a SendGrid test email to this address. Blank = don't."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write   # keyless sign-in to Google Cloud (Workload Identity Federation)
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python test_local.py
+      - run: python -m py_compile *.py deploy/*.py
+      - run: bash -n deploy/deploy.sh && bash -n deploy/setup_gcp.sh
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign in to Google Cloud (keyless)
+        if: vars.GCP_WIF_PROVIDER != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - name: Sign in to Google Cloud (service account key)
+        if: vars.GCP_WIF_PROVIDER == ''
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build, deploy, schedule and smoke-test
+        run: bash deploy/deploy.sh
+        env:
+          PROJECT: ${{ vars.GCP_PROJECT }}
+          REGION: ${{ vars.GCP_REGION || 'europe-west2' }}
+          TAG: ${{ github.sha }}
+          DATASTORE_DATABASE: ${{ vars.DATASTORE_DATABASE }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          EMAIL_TO: ${{ vars.EMAIL_TO }}
+          EMAIL_MODE: ${{ vars.EMAIL_MODE }}
+          ROSTER_SHEET_URL: ${{ vars.ROSTER_SHEET_URL }}
+          AUTO_ASSIGN: ${{ vars.AUTO_ASSIGN || 'on' }}
+          SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
+          GNEWS_API_KEY: ${{ secrets.GNEWS_API_KEY }}
+          COMPANIES_HOUSE_API_KEY: ${{ secrets.COMPANIES_HOUSE_API_KEY }}
+          SMOKE_RUN_JOB: ${{ inputs.run_job }}
+          SMOKE_EMAIL: ${{ inputs.test_email }}
