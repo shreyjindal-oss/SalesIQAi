@@ -15,7 +15,10 @@ import os
 
 from google.cloud import ndb
 
-_client = ndb.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT") or None)
+# DATASTORE_DATABASE names a Datastore-mode database when the project's default
+# database is Firestore Native (used by another app); empty = "(default)".
+_client = ndb.Client(project=os.environ.get("GOOGLE_CLOUD_PROJECT") or None,
+                     database=os.environ.get("DATASTORE_DATABASE") or None)
 
 
 def context():

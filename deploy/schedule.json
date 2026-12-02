@@ -1,0 +1,13 @@
+{
+  "_comment": "Cloud Scheduler jobs for the daily crawl. deploy/deploy.sh creates or updates them; test_local.py checks this file.",
+  "time_zone": "Europe/London",
+  "attempt_deadline": "1800s",
+  "jobs": [
+    {"name": "sales-iq-tenders", "schedule": "0 7 * * *", "job": "tenders",
+     "description": "Sales IQ: account roster + Find a Tender"},
+    {"name": "sales-iq-signals", "schedule": "20 7 * * *", "job": "signals",
+     "description": "Sales IQ: sponsors, regeneration, NSIPs, weather, events, account news, auto-assign"},
+    {"name": "sales-iq-main", "schedule": "40 7 * * *", "job": "main",
+     "description": "Sales IQ: tribunal cases, floods, displacement, moves, digest email"}
+  ]
+}

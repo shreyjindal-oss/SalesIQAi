@@ -9,3 +9,5 @@ venv/
 .DS_Store
 key.json
 service-account*.json
+.github/
+deploy/__pycache__/
