@@ -194,6 +194,34 @@ def send_lead_update(email, name, board, lead):
         return "failed: " + str(e)
 
 
+def send_assignment(email, name, board, title, by=""):
+    """Email a salesperson the moment a lead is assigned to them."""
+    if not CONFIG["SENDGRID_API_KEY"] or not email:
+        return "skipped: no SendGrid key / recipient"
+    label = _BOARD_LABELS.get(board, board)
+    dash = ('<p><a href="%s" style="color:#2757c4">Open the dashboard →</a></p>' % CONFIG["DASHBOARD_URL"]
+            if CONFIG["DASHBOARD_URL"] else "")
+    html = ('<div style="font-family:Segoe UI,Arial,sans-serif;max-width:720px;margin:auto;color:#1c2333">'
+            '<h2 style="margin-bottom:2px">📌 A lead was assigned to you</h2>'
+            '<p style="color:#667;margin-top:2px">Hi %s, %s assigned you a lead. You\'ll also get an email whenever it gets new data.</p>'
+            '<div style="border-left:3px solid #2757c4;padding:8px 12px;margin:8px 0;background:#eef3fc">'
+            '<span style="color:#888;font-size:12px">%s</span><br><b>%s</b></div>%s</div>'
+            % (_esc(name or "there"), _esc(by or "A teammate"), _esc(label), _esc((title or "lead")[:140]), dash))
+    payload = {
+        "personalizations": [{"to": [{"email": email.strip()}]}],
+        "from": {"email": CONFIG["EMAIL_FROM"]},
+        "subject": "Sales IQ: a lead was assigned to you — %s" % (title or "lead")[:70],
+        "content": [{"type": "text/html", "value": html}],
+    }
+    try:
+        res = requests.post(SEND_URL, json=payload, timeout=30,
+                            headers={"Authorization": "Bearer " + CONFIG["SENDGRID_API_KEY"],
+                                     "Content-Type": "application/json"})
+        return "sent" if res.status_code in (200, 201, 202) else "failed HTTP %s: %s" % (res.status_code, res.text[:200])
+    except Exception as e:
+        return "failed: " + str(e)
+
+
 def send_digest(data, alerts, floods, tenders, corp, fires=None):
     if not CONFIG["SENDGRID_API_KEY"] or not CONFIG["EMAIL_TO"]:
         return "skipped: no SendGrid key / recipient"

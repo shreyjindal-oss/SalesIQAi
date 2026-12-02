@@ -122,9 +122,15 @@ check(rec["email"] == "asha@thesqua.re" and rec["signature"], "allocation stored
 check(allocations.public_map()["tenders::t1"]["name"] == "Asha Rao", "public_map exposes assignee")
 
 _sent = []
+_assigned = []
 _em = types.ModuleType("emailer")
 _em.send_lead_update = lambda email, name, board, lead: (_sent.append((email, board, lead.get("id"))) or "sent")
+_em.send_assignment = lambda email, name, board, title, by="": (_assigned.append((email, title, by)) or "sent")
 sys.modules["emailer"] = _em
+# assigning a lead emails the assignee immediately
+allocations.allocate("tenders", "t1", "Temp accommodation", "Asha Rao", "asha@thesqua.re", "Bea Lin")
+check(_assigned and _assigned[-1][0] == "asha@thesqua.re" and _assigned[-1][2] == "Bea Lin",
+      "assignment sends an immediate email to the assignee")
 check(allocations.notify_updates()["notified"] == 0, "no notify when lead unchanged")
 _store.put_json("tenders", {"leads": [{"id": "t1", "title": "Temp accommodation", "value_amount": 250}]})
 r = allocations.notify_updates()
@@ -173,8 +179,11 @@ check(allocations._signature({"id": "x", "is_new": True}) == allocations._signat
 
 print("Fires")
 check(len(crawler.GNEWS_FIRE_QUERY) <= 200 and len(crawler.GNEWS_STRUCTURAL_QUERY) <= 200
+      and len(crawler.GNEWS_EVICTION_QUERY) <= 200
       and len(crawler.GNEWS_HQ_QUERY) <= 200 and len(crawler.GNEWS_UK_QUERY) <= 200,
       "all GNews queries within the 200-char limit")
+_evic = crawler.add_manual_fire("Co-living closure", "North Acton", "40", "30 days notice", "", "Sabir", "eviction")
+check(_evic["cause"] == "eviction", "eviction cause accepted on manual incidents")
 _mem.pop("fires", None)
 fdoc = crawler.crawl_fires("T")   # no GNews key in tests → news empty, no crash
 check(fdoc["count"] == 0 and fdoc["items"] == [], "crawl_fires runs with no key (empty)")

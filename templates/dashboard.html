@@ -282,7 +282,7 @@ Click any row for verbatim evidence quotes, decision links and the source PDF. N
   <div style="font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">➕ Log an incident (e.g. a client just called)</div>
   <div style="display:flex;flex-wrap:wrap;gap:8px">
     <input id="fire-i-title" placeholder="Building / location (e.g. Caxton Works, Canning Town E16)" style="flex:2;min-width:220px">
-    <select id="fire-i-cause" style="flex:0 0 150px;min-width:130px"><option value="structural">Structural / safety</option><option value="fire">Fire</option><option value="gas">Gas / explosion</option><option value="flood">Flood</option><option value="other">Other</option></select>
+    <select id="fire-i-cause" style="flex:0 0 150px;min-width:130px"><option value="structural">Structural / safety</option><option value="fire">Fire</option><option value="gas">Gas / explosion</option><option value="eviction">Eviction / closure</option><option value="flood">Flood</option><option value="other">Other</option></select>
     <input id="fire-i-hh" placeholder="Households (e.g. 250+)" style="flex:0 0 130px;min-width:110px">
     <input id="fire-i-src" placeholder="Source / link (optional)" style="flex:1;min-width:160px">
     <input id="fire-i-note" placeholder="Note (who called, what's needed…)" style="flex:2;min-width:220px">
@@ -742,7 +742,7 @@ function floodsRender(){
 floodsRender();
 
 // ---- emergency-displacement render (fire + structural news-watch + reported) ----
-const CAUSE_BADGE={fire:'<span class="badge b-decant">🔥 FIRE</span>',structural:'<span class="badge b-risk">🏗️ STRUCTURAL</span>',gas:'<span class="badge b-accom">💥 GAS</span>',flood:'<span class="badge b-ut">🌊 FLOOD</span>',other:'<span class="badge b-ftt">INCIDENT</span>'};
+const CAUSE_BADGE={fire:'<span class="badge b-decant">🔥 FIRE</span>',structural:'<span class="badge b-risk">🏗️ STRUCTURAL</span>',gas:'<span class="badge b-accom">💥 GAS</span>',flood:'<span class="badge b-ut">🌊 FLOOD</span>',eviction:'<span class="badge b-doc">⚖️ EVICTION</span>',other:'<span class="badge b-ftt">INCIDENT</span>'};
 function causeBadge(c){return CAUSE_BADGE[c]||CAUSE_BADGE.other;}
 function firesRender(){
   const f=FIRES, list=document.getElementById("fire-list"); if(!list) return;
@@ -755,7 +755,7 @@ function firesRender(){
   if(!items.length){list.innerHTML='<div class="soon"><b>No displacement signals in the current window.</b><br>The news-watch scans UK coverage daily for fire and structural/safety evacuations — and you can log one above the moment a client calls.</div>';return;}
   list.innerHTML=items.map(it=>{
     const cause=it.cause||(it.kind==="manual"?"other":"fire");
-    const causeWord=cause==="fire"?"fire":cause==="structural"?"structural / safety fault":cause==="gas"?"gas incident":cause==="flood"?"flood":"incident";
+    const causeWord=cause==="fire"?"fire":cause==="structural"?"structural / safety fault":cause==="gas"?"gas incident":cause==="flood"?"flood":cause==="eviction"?"eviction / block closure":"incident";
     if(it.kind==="manual"){
       const hh=it.households?(" · "+it.households+" households"):"";
       const why="Reported by "+(it.added_by||"the team")+(it.location?(" — "+it.location):"")+hh+". Residents displaced by this "+causeWord+" need emergency / temporary accommodation immediately — a warm, time-critical opportunity.";
@@ -984,7 +984,7 @@ function collectSignals(){
       size:sizeEstimate({severity:sev}), value:null, meta:esc((l.severity||"")+" · "+(l.county||l.region||"")),
       evidence:[l.message], terms:accomHits(l.message), url:"https://check-for-flooding.service.gov.uk/", urlLabel:"Check for flooding ↗"});});
   ((FIRES&&FIRES.items)||[]).forEach(it=>{const man=it.kind==="manual";const cz=it.cause||(man?"other":"fire");
-    const cw=cz==="fire"?"fire":cz==="structural"?"structural/safety fault":cz==="gas"?"gas incident":cz==="flood"?"flood":"incident";
+    const cw=cz==="fire"?"fire":cz==="structural"?"structural/safety fault":cz==="gas"?"gas incident":cz==="flood"?"flood":cz==="eviction"?"eviction/closure":"incident";
     out.push({board:"Emergency displacement", title:it.title, level:man?"MOBILISATION":"HINT",
       why:man?("Reported "+cw+" — residents displaced"+(it.households?(" ("+it.households+" households)"):"")+"; emergency accommodation needed now."):("News: a "+cw+" that may displace residents — emergency accommodation window if homes are unusable. Qualify."),
       size:man?(it.households?("~"+it.households+" households (reported)"):"scale to confirm"):"scale unknown until qualified", value:null,

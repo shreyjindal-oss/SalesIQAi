@@ -871,8 +871,13 @@ GNEWS_FIRE_QUERY = ('fire (flats OR "tower block" OR apartments OR "block of fla
 GNEWS_STRUCTURAL_QUERY = ('(evacuated OR displaced OR "made homeless" OR "risk to life") '
                           '(structural OR unsafe OR crack OR subsidence OR collapse OR RAAC) '
                           '(flats OR "tower block" OR building OR estate)')
+# Mass evictions / block closures (e.g. co-living / PBSA closures, bulk notice-to-quit).
+GNEWS_EVICTION_QUERY = ('(evicted OR eviction OR "notice to leave" OR "notice to quit" '
+                        'OR "forced out" OR "told to leave" OR "asked to leave") '
+                        '("co-living" OR flats OR tenants OR residents OR "student accommodation")')
 # (query, cause) pairs the news-watch runs.
-_FIRE_QUERIES = [(GNEWS_FIRE_QUERY, "fire"), (GNEWS_STRUCTURAL_QUERY, "structural")]
+_FIRE_QUERIES = [(GNEWS_FIRE_QUERY, "fire"), (GNEWS_STRUCTURAL_QUERY, "structural"),
+                 (GNEWS_EVICTION_QUERY, "eviction")]
 
 
 def _fire_id(link, title):
@@ -915,7 +920,7 @@ def add_manual_fire(title, location, households, note, source_url, added_by, cau
     run_ts = _now_ts()
     doc = store.get_json("fires") or {"generated_at": run_ts, "items": [], "new": []}
     fid = "m_" + datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")
-    cause = cause if cause in ("fire", "structural", "gas", "flood", "other") else "other"
+    cause = cause if cause in ("fire", "structural", "gas", "flood", "eviction", "other") else "other"
     item = {"id": fid, "kind": "manual", "cause": cause,
             "title": (title or location or "Reported incident")[:200],
             "location": (location or "")[:200], "households": (str(households or ""))[:60],

@@ -136,6 +136,12 @@ def allocate(board, lead_id, title, name, email, by=""):
         rec["stage_by"] = by or name or ""
         rec["stage_at"] = _now()
     store.put_json("allocations", allocs)
+    if email:  # notify the assignee immediately (best-effort)
+        try:
+            import emailer
+            emailer.send_assignment(email, name, board, rec.get("title") or title, by)
+        except Exception:
+            pass
     return rec
 
 
