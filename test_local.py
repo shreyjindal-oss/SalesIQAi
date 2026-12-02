@@ -180,6 +180,10 @@ check(_store.get_json("fires")["manual_count"] == 1, "crawl preserves manually-l
 allocations.set_stage("fires", fi["id"], "Neutron Towers", "Qualified", "Sabir Potts")
 check(allocations.get_allocations()["fires::" + fi["id"]]["stage"] == "Qualified", "fire lead is trackable in the pipeline (stage set)")
 check(allocations._find_lead("fires", fi["id"]) is not None, "fire lead resolvable by allocations._find_lead")
+# remove a manual incident (fixes mis-logged / test entries)
+check(crawler.remove_manual_fire(fi["id"]) is True, "manual incident removed by id")
+check(all(it["id"] != fi["id"] for it in _store.get_json("fires")["items"]), "removed incident gone from dataset")
+check(crawler.remove_manual_fire("nope") is False, "removing an unknown id is a no-op")
 
 # a manual incident is flagged "new" only for the first crawl after it was logged (for the daily digest)
 _store.put_json("fires", {"generated_at": "2026-09-22T06:00:00Z", "items": [

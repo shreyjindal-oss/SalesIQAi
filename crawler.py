@@ -910,6 +910,23 @@ def add_manual_fire(title, location, households, note, source_url, added_by, cau
     return item
 
 
+def remove_manual_fire(fire_id):
+    """Delete a manually-logged incident by id (news items can't be removed — they roll off)."""
+    doc = store.get_json("fires")
+    if not doc:
+        return False
+    before = len(doc.get("items", []))
+    doc["items"] = [it for it in doc.get("items", [])
+                    if not (it.get("id") == fire_id and it.get("kind") == "manual")]
+    if len(doc["items"]) == before:
+        return False
+    doc["count"] = len(doc["items"])
+    doc["manual_count"] = sum(1 for it in doc["items"] if it.get("kind") == "manual")
+    doc["new"] = [i for i in doc.get("new", []) if i != fire_id]
+    store.put_json("fires", doc)
+    return True
+
+
 # ============================================================================
 # ORCHESTRATOR
 # ============================================================================

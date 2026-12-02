@@ -186,6 +186,18 @@ def api_fire_add():
     return jsonify({"ok": True, "item": item})
 
 
+@app.post("/api/fire/remove")
+def api_fire_remove():
+    b = request.get_json(silent=True) or request.form
+    fid = b.get("id")
+    if not fid:
+        return jsonify({"error": "id is required"}), 400
+    with store.context():
+        ok = crawler.remove_manual_fire(fid)
+    return (jsonify({"ok": True}) if ok
+            else (jsonify({"error": "no such reported incident"}), 404))
+
+
 @app.route("/tasks/crawl", methods=["POST", "GET"])
 def run_crawl():
     # Cloud Scheduler OIDC sets this header; also accept the shared token.

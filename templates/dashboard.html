@@ -759,7 +759,8 @@ function firesRender(){
         meta:"Logged by "+esc(it.added_by||"team")+(it.location?(" · "+esc(it.location)):""),
         why, size:it.households?("~"+esc(it.households)+" households displaced (reported)"):"scale to confirm",
         evidence:ev, terms:accomHits((it.title||"")+" "+(it.note||"")),
-        url:it.source_url||"#", urlLabel:it.source_url?"Open source ↗":"No link yet"});
+        url:it.source_url||"#", urlLabel:it.source_url?"Open source ↗":"No link yet",
+        extra:'<button type="button" class="btn s fire-remove" data-fid="'+esc(it.id)+'" data-title="'+esc((it.title||"").slice(0,80))+'">✕ Remove</button>'});
     }
     const why="News signal — a "+causeWord+" that may displace residents. If homes are left unusable, an emergency / temporary accommodation window opens. Verbatim headline; qualify against the source before outreach.";
     const ev=[(it.publisher||"news")+(it.pubDate?(" · "+it.pubDate.slice(0,10)):"")];
@@ -792,6 +793,18 @@ firesRender();
     }catch(e){alert(e.message);}
   });
 })();
+// remove a mis-logged / test reported incident
+document.addEventListener("click", async e=>{
+  const rb=e.target.closest(".fire-remove"); if(!rb) return;
+  const fid=rb.dataset.fid;
+  if(!confirm('Remove this reported incident?\n\n"'+(rb.dataset.title||fid)+'"\n\nThis deletes it from the board for everyone.')) return;
+  try{
+    await apiPost("/api/fire/remove", {id:fid});
+    if(FIRES&&FIRES.items) FIRES.items=FIRES.items.filter(x=>x.id!==fid);
+    if(typeof RAWLEADS!=="undefined"&&RAWLEADS.fires) RAWLEADS.fires=RAWLEADS.fires.filter(x=>x.id!==fid);
+    firesRender(); if(typeof pipelineDraw==="function") pipelineDraw();
+  }catch(e){alert(e.message);}
+});
 
 // ---- tenders render ----
 function tendersRender(){
