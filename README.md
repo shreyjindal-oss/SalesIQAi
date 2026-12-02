@@ -249,10 +249,13 @@ survives crawls.
 
 ## Auto-assign to account owners
 
-When a new lead is about one of your Salesforce accounts (a contract win, account
-news, a visa-sponsor licence, a tender from a council that's an account, an estate
-whose landlord is an account), the crawl assigns it to the account owner and sends
-each owner one email listing their new leads. The owner name is matched to the
+"Your accounts" shows one lead per account, listing everything that happened to it
+(contract wins, office / hiring news, a visa-sponsor licence, an office move), so an
+owner has one conversation per account instead of a row per item. When new activity
+arrives for an account, the crawl assigns the account lead to its Salesforce owner;
+if someone already owns it, they get the update instead (nothing is reassigned).
+Tenders from a council that's an account, and estates whose landlord is an account,
+are assigned to that owner as their own leads. Each person gets one email per crawl. The owner name is matched to the
 salesperson list (exact name, else a unique first + last name match); owners not in
 that list are reported in the digest. Leads someone already assigned are left
 alone, and each lead is auto-assigned once, so unassigning sticks. Auto-assigned

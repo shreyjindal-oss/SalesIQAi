@@ -44,6 +44,9 @@ _BOARDS = {
     "events": ("events", "items", "id"),
     "acctnews": ("acctnews", "items", "id"),
     "chmoves": ("chmoves", "items", "id"),
+    # "Your accounts": one lead per account (id = account key), listing its activity;
+    # no single dataset row behind it, so no "lead changed" emails (auto-assign tells the owner)
+    "accounts": (None, None, None),
 }
 _VOLATILE = {"is_new", "last_changed", "first_seen", "changed_fields", "generated_at"}
 
@@ -99,6 +102,8 @@ def _find_lead(board, lead_id):
     if not spec:
         return None
     dataset, list_key, id_field = spec
+    if not dataset:
+        return None
     doc = store.get_json(dataset) or {}
     # London / UK boards also carry assignable news items next to the projects
     lists = [list_key] + (["news"] if board in ("hq", "uk") else [])
@@ -214,6 +219,45 @@ def _worked(rec):
     return not (rec.get("auto") and rec.get("stage") in (None, "", "New", "Assigned") and not rec.get("followups"))
 
 
+ACCOUNT_ACTION_BOARDS = {"prospects", "acctnews", "chmoves", "sponsors"}
+
+
+def account_key(account):
+    import crawler
+    return crawler.title_key(account)
+
+
+def fold_account_records(allocs, docs):
+    """Earlier versions assigned each account action on its own; fold those records into the
+    account lead so nobody loses an assignment, stage or follow-up."""
+    account_of = {}
+    for board, dataset, list_key, *_ in OWNER_BOARDS:
+        if board in ACCOUNT_ACTION_BOARDS:
+            for l in (docs.get(board) or {}).get(list_key) or []:
+                if l.get("account"):
+                    account_of["%s::%s" % (board, l.get("id"))] = l["account"]
+    folded = 0
+    for k in list(allocs):
+        if k.split("::")[0] not in ACCOUNT_ACTION_BOARDS or k not in account_of:
+            continue
+        r, acct = allocs[k], account_of[k]
+        ak = "accounts::" + account_key(acct)
+        a = allocs.get(ak)
+        if not a:
+            allocs[ak] = {**r, "board": "accounts", "lead_id": account_key(acct), "title": acct,
+                          "followups": list(r.get("followups") or []), "signature": ""}
+        else:
+            if not a.get("email") and r.get("email"):
+                a.update(name=r.get("name"), email=r.get("email"), allocated_at=r.get("allocated_at"), auto=r.get("auto"))
+            if (STAGES.index(r["stage"]) if r.get("stage") in STAGES else 0) > (STAGES.index(a["stage"]) if a.get("stage") in STAGES else 0) \
+                    and r.get("stage") not in ("Lost", "On hold", "Disqualified"):
+                a.update(stage=r.get("stage"), stage_by=r.get("stage_by"), stage_at=r.get("stage_at"))
+            a["followups"] = list(a.get("followups") or []) + list(r.get("followups") or [])
+        del allocs[k]
+        folded += 1
+    return folded
+
+
 def auto_assign(run_ts, backfill=False, dry=False):
     from config import CONFIG
     if str(CONFIG.get("AUTO_ASSIGN", "on")).lower() == "off":
@@ -224,39 +268,62 @@ def auto_assign(run_ts, backfill=False, dry=False):
     allocs = get_allocations()
     seen_list = list((store.get_json("autoassign_seen") or {}).get("keys") or [])
     seen = set(seen_list)
-    by_person, unmatched = {}, {}
-    assigned = already = 0
+    docs = {board: store.get_json(dataset) or {} for board, dataset, *_ in OWNER_BOARDS}
+    folded = fold_account_records(allocs, docs)   # on the loaded copy; saved only when not a dry run
+    by_person, unmatched, assigned_now = {}, {}, {}
+    assigned = already = updates = 0
+
+    def tell(p, item):
+        by_person.setdefault(p["email"], {"person": p, "leads": []})["leads"].append(item)
+
+    def mark(key):
+        if not dry:
+            seen.add(key)
+            seen_list.append(key)
+
     for board, dataset, list_key, owner_f, partial_f, title_f, detail_f in OWNER_BOARDS:
-        doc = store.get_json(dataset) or {}
+        doc = docs[board]
         new_ids = set(doc.get("new") or [])
         for lead in doc.get(list_key) or []:
             owner, lid = owner_f(lead), lead.get("id")
             if not owner or lid is None or (not backfill and lid not in new_ids):
                 continue
-            key = "%s::%s" % (board, lid)
+            key = "%s::%s" % (board, lid)                  # the action (handled once)
             if key in seen:
                 continue
-            if (allocs.get(key) or {}).get("email"):
-                already += 1
-                seen.add(key)
-                seen_list.append(key)
+            acct = lead.get("account") if board in ACCOUNT_ACTION_BOARDS else ""
+            t_board, t_id, t_title = ("accounts", account_key(acct), acct) if acct else (board, lid, title_f(lead))
+            tk = "%s::%s" % (t_board, t_id)                # the lead it belongs to
+            item = {"board": board, "id": lid, "title": title_f(lead), "detail": detail_f(lead),
+                    "partial": bool(partial_f(lead)), "account": acct or "", "lead": tk}
+            if tk in assigned_now:                          # same account, same run
+                tell(assigned_now[tk], item)
+                mark(key)
+                continue
+            cur = allocs.get(tk) or {}
+            if cur.get("email"):
+                # already owned: an account's owner hears about new activity; nothing is reassigned
+                if acct and not backfill:
+                    tell({"name": cur.get("name"), "email": cur["email"]}, {**item, "update": True})
+                    updates += 1
+                else:
+                    already += 1
+                mark(key)
                 continue
             p = person_for(owner, people)
             if not p or not p.get("email"):
                 unmatched[owner] = unmatched.get(owner, 0) + 1
                 continue
-            title = title_f(lead)
             if not dry:
-                rec = _get_or_create(allocs, board, lid, title)
+                rec = _get_or_create(allocs, t_board, t_id, t_title)
                 rec.update(name=p["name"], email=p["email"], allocated_at=run_ts, updated=run_ts, auto=True,
-                           signature=_signature(lead), last_notified="")
+                           signature=_signature(None if acct else lead), last_notified="")
                 if rec.get("stage") in (None, "", "New"):
                     rec.update(stage="Assigned", stage_by="Auto-assign (account owner)", stage_at=run_ts)
-                seen.add(key)
-                seen_list.append(key)
+            mark(key)
+            assigned_now[tk] = p
             assigned += 1
-            by_person.setdefault(p["email"], {"person": p, "leads": []})["leads"].append(
-                {"board": board, "id": lid, "title": title, "detail": detail_f(lead), "partial": bool(partial_f(lead))})
+            tell(p, item)
     # untouched auto-assignments expire, so the workflow store stays bounded
     expired = 0
     now = datetime.fromisoformat(run_ts.replace("Z", "+00:00"))
@@ -270,15 +337,16 @@ def auto_assign(run_ts, backfill=False, dry=False):
             if (now - t).days > AUTO_KEEP_DAYS:
                 del allocs[k]
                 expired += 1
-    summary = {"run": run_ts, "backfill": backfill, "dry": dry, "assigned": assigned, "already_owned": already,
-               "expired": expired, "unmatched": [{"owner": o, "count": c} for o, c in unmatched.items()],
+    summary = {"run": run_ts, "backfill": backfill, "dry": dry, "assigned": assigned, "updates": updates,
+               "already_owned": already, "expired": expired, "folded": folded, "unmatched": [{"owner": o, "count": c} for o, c in unmatched.items()],
                "people": [{"name": g["person"]["name"], "email": g["person"]["email"], "count": len(g["leads"])}
                           for g in by_person.values()]}
     if dry:
-        summary["preview"] = [{"name": g["person"]["name"], "leads": [l["title"] for l in g["leads"][:50]]}
+        summary["preview"] = [{"name": g["person"]["name"],
+                               "leads": [(l["account"] + " — " if l["account"] else "") + l["title"] for l in g["leads"][:50]]}
                               for g in by_person.values()]
         return summary
-    if assigned or expired:
+    if assigned or expired or folded:
         store.put_json("allocations", allocs)
     store.put_json("autoassign_seen", {"keys": seen_list[-AUTO_SEEN_MAX:]})
     import emailer

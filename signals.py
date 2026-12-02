@@ -420,6 +420,9 @@ def crawl_account_news(run_ts, roster=None):
                           "link": n.get("link", ""), "pubDate": n.get("pubDate", ""), "move": acct_move(text),
                           "is_new": bool(prev) and nid not in prev_ids})
     tracked = _tracked_keys()
+    worked_accounts = {k[len("accounts::"):] for k in tracked if k.startswith("accounts::")}
+    tracked |= {"acctnews::%s" % i.get("id") for i in (prev or {}).get("items", [])
+                if crawler.title_key(i.get("account")) in worked_accounts}
     items = [i for i in ({**n, "move": acct_move(n["title"] + " " + (n.get("description") or ""))}
                          for n in merge_news(fresh, (prev or {}).get("items", []), run_ts, lambda n: n["id"], tracked, "acctnews"))
              if ("acctnews::" + str(i.get("id"))) in tracked

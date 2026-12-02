@@ -132,6 +132,7 @@ main{max-width:1240px;margin:0 auto;padding:22px 24px 60px}
 .d-sub{color:var(--muted);margin-bottom:16px}
 .d-sec{margin-top:22px}
 .d-sec h3{font-size:14px;font-weight:700;margin-bottom:8px}
+.acts{list-style:none;padding:0;margin:0}.acts li{padding:10px 0;border-bottom:1px solid var(--line)}.acts li:last-child{border-bottom:0}.acts a{color:var(--accent);font-size:13px}.acts .warn{color:var(--mob)}.newtag{color:var(--accent)}
 .notices{list-style:none;padding:0;margin:0}.notices li{padding:4px 0}.notices a{color:var(--accent)}
 .why{border-left:3px solid var(--hint);background:var(--soft);padding:10px 12px;border-radius:0 6px 6px 0}
 .lv-EXPLICIT.why{border-color:var(--explicit)} .lv-MOBILISATION.why{border-color:var(--mob)}
@@ -313,20 +314,18 @@ const SOURCES = {
   projects: { label: "Contract award",      stream: "corporate" },
   news:     { label: "Company news",        stream: "corporate" },
   events:   { label: "Production / event",  stream: "corporate" },
-  prospects:{ label: "Account win",         stream: "accounts" },
-  acctnews: { label: "Account news",        stream: "accounts" },
-  chmoves:  { label: "Office move",         stream: "accounts" },
+  accounts: { label: "Account activity",    stream: "accounts" },
 };
 // board (tracking key prefix, matches the backend) -> label for the pipeline
 const BOARD_LABEL = { decant: "Tribunal decant", floods: "Flood warning", fires: "Displacement", tenders: "Public tender",
   infra: "Infrastructure win", prospects: "Account win", hq: "London", uk: "UK", sponsors: "New visa sponsor",
   regen: "Estate regeneration", nsip: "National infrastructure", weather: "Severe weather", events: "Production / event",
-  acctnews: "Account news", chmoves: "Office move" };
+  acctnews: "Account news", chmoves: "Office move", accounts: "Your account" };
 const LEVEL_WORD = { EXPLICIT: "Explicit", MOBILISATION: "Mobilisation", HINT: "Hint" };
 const LEVEL_RANK = { EXPLICIT: 0, MOBILISATION: 1, HINT: 2 };
 const HASH_SOURCE = { "decant-housing": "decant", floods: "floods", fires: "fires", tenders: "tenders",
-  infra: "infra", hq: "projects", ukmoves: "projects", prospects: "prospects", sponsors: "sponsors", regen: "regen",
-  nsip: "nsip", weather: "weather", events: "events", acctnews: "acctnews", chmoves: "chmoves" };
+  infra: "infra", hq: "projects", ukmoves: "projects", prospects: "accounts", sponsors: "sponsors", regen: "regen",
+  nsip: "nsip", weather: "weather", events: "events", acctnews: "accounts", chmoves: "accounts", accounts: "accounts" };
 
 let D = {};            // raw datasets
 let LEADS = [];        // normalised leads
@@ -504,16 +503,19 @@ function buildLeads() {
         size: "Scale unknown until qualified", tags: [], extraSearch: region });
     });
   });
+  // ---- Your accounts: one lead per account, listing everything that happened to it ----
+  const ACCTS = new Map();
+  const accountKey = a => String(a || "").toLowerCase().normalize("NFKD").replace(/[\u2018\u2019'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const addAction = (account, owner, act) => {
+    const k = accountKey(account); if (!k) return;
+    if (!ACCTS.has(k)) ACCTS.set(k, { key: k, account, owner: "", actions: [] });
+    const a = ACCTS.get(k); if (!a.owner && owner) a.owner = owner; a.actions.push(act);
+  };
   const P = D.prospects || {}, pNew = new Set(P.new || []);
-  (P.leads || []).forEach(l => {
-    add({ board: "prospects", id: l.id, src: "prospects", raw: l, level: "MOBILISATION", title: l.account,
-      sub: "won " + (l.contract_title || "a public contract") + (l.buyer ? " for " + l.buyer : ""), date: l.date, isNew: pNew.has(l.id),
-      value: l.value_amount, cur: l.value_currency, url: l.url, urlLabel: "View award",
-      why: l.account + " won “" + (l.contract_title || "a public contract") + "”. " + (l.opportunity ? l.opportunity + ". " : "") + "Their team mobilises to deliver it, a warm reason for account owner " + (l.owner || "") + " to get in touch.",
-      size: sizeEstimate({ value: l.value_amount }),
-      tags: [{ t: "Owner: " + (l.owner || "unknown"), c: "green" }].concat(l.match_type === "partial" ? [{ t: "Check it's the same company", c: "warn" }] : []),
-      extraSearch: (l.owner || "") + " " + (l.matched_supplier || "") + " " + (l.buyer || "") });
-  });
+  (P.leads || []).forEach(l => addAction(l.account, l.owner, { board: "prospects", id: l.id, kind: "Contract win",
+    title: "Won " + (l.contract_title || "a public contract"), date: l.date, isNew: pNew.has(l.id), url: l.url, urlLabel: "View award",
+    detail: [l.buyer ? "for " + l.buyer : "", l.value_amount ? moneyFull(l.value_amount, l.value_currency) : "", l.opportunity || ""].filter(Boolean).join(" · "),
+    value: l.value_amount, partial: l.match_type === "partial", search: [l.contract_title, l.buyer, l.matched_supplier].join(" ") }));
   const newSet = d => new Set((d && d.new) || []);
   const RG = D.regen || {}, rgNew = newSet(RG);
   (RG.items || []).forEach(x => add({ board: "regen", id: x.id, src: "regen", raw: x, level: "EXPLICIT", title: x.estate,
@@ -531,7 +533,11 @@ function buildLeads() {
     tags: [{ t: (x.colour || "warning").replace(/^./, c => c.toUpperCase()), c: x.colour === "red" ? "red" : x.colour === "amber" ? "warn" : "" }] }));
   const SP = D.sponsors || {}, spNew = newSet(SP);
   (SP.items || []).forEach(x => { const routes = x.routes || [];
-    const mob = !!x.account || routes.some(r => /mobility|expansion|secondment/i.test(r));
+    if (x.account) { addAction(x.account, x.owner, { board: "sponsors", id: x.id, kind: "Visa sponsor licence",
+      title: x.org + " can now sponsor overseas workers", date: x.first_seen, isNew: spNew.has(x.id),
+      url: SP.source || "https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers", urlLabel: "Sponsor register",
+      detail: [x.town, routes.join(", ")].filter(Boolean).join(" · "), partial: x.match_type === "partial", search: x.org }); return; }
+    const mob = routes.some(r => /mobility|expansion|secondment/i.test(r));
     add({ board: "sponsors", id: x.id, src: "sponsors", raw: x, level: mob ? "MOBILISATION" : "HINT", title: x.org,
       sub: [x.town, routes.join("; ")].filter(Boolean).join(", "), date: x.first_seen, isNew: spNew.has(x.id), value: null,
       url: SP.source || "https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers", urlLabel: "Sponsor register",
@@ -556,16 +562,31 @@ function buildLeads() {
     why: x.kind === "film" ? "A film or TV production is shooting in the UK. Crews and cast need group accommodation for the length of the shoot." : "A large event is coming. Teams, staff and delegates need accommodation around the dates.",
     size: "Scale unknown until qualified", tags: [{ t: x.kind === "film" ? "Production" : "Event", c: "blue" }] }));
   const AN = D.acctnews || {}, anNew = newSet(AN);
-  (AN.items || []).forEach(x => add({ board: "acctnews", id: x.id, src: "acctnews", raw: x, level: x.move ? "MOBILISATION" : "HINT", title: x.title,
-    sub: [x.account, x.publisher, x.pubDate ? fmtDate(x.pubDate) : ""].filter(Boolean).join(", "), date: x.pubDate, isNew: anNew.has(x.id), value: null,
-    url: x.link, urlLabel: "Read article",
-    why: "News about your account " + x.account + (x.move ? ": an office move, opening, expansion or hiring push, which usually means people relocating." : ": a win, appointment or deal worth a call from the account owner."),
-    size: "Scale unknown until qualified", tags: [{ t: "Owner: " + (x.owner || "unknown"), c: "green" }], extraSearch: x.account + " " + (x.owner || "") }));
+  (AN.items || []).forEach(x => addAction(x.account, x.owner, { board: "acctnews", id: x.id, kind: "Office / hiring news",
+    title: x.title, date: x.pubDate, isNew: anNew.has(x.id), url: x.link, urlLabel: "Read article",
+    detail: [x.publisher, x.description].filter(Boolean).join(" · ").slice(0, 220), search: x.title }));
   const CH = D.chmoves || {}, chNew = newSet(CH);
-  (CH.items || []).forEach(x => add({ board: "chmoves", id: x.id, src: "chmoves", raw: x, level: "HINT", title: x.account + " moved its registered office",
-    sub: "Now " + (x.new_address || "a new address"), date: x.detected_at, isNew: chNew.has(x.id), value: null, url: x.url, urlLabel: "Companies House filing",
-    why: "Companies House shows a new registered office for " + (x.company_name || x.account) + ". It can mean a relocation or new premises (or just a new accountant's address), so check before calling.",
-    size: "Scale unknown until qualified", tags: [{ t: "Owner: " + (x.owner || "unknown"), c: "green" }], extraSearch: x.account + " " + (x.owner || "") }));
+  (CH.items || []).forEach(x => addAction(x.account, x.owner, { board: "chmoves", id: x.id, kind: "Office move",
+    title: "Registered office moved to " + (x.new_address || "a new address"), date: x.detected_at, isNew: chNew.has(x.id),
+    url: x.url, urlLabel: "Companies House filing", detail: x.old_address ? "was " + x.old_address : "", search: x.company_name || "" }));
+  const KIND_PLURAL = { "Contract win": ["contract win", "contract wins"], "Office / hiring news": ["office or hiring story", "office or hiring stories"],
+    "Office move": ["office move", "office moves"], "Visa sponsor licence": ["visa sponsor licence", "visa sponsor licences"] };
+  for (const a of ACCTS.values()) {
+    const acts = a.actions.sort((x, y) => String(y.date || "").localeCompare(String(x.date || "")));
+    const counts = {}; acts.forEach(x => counts[x.kind] = (counts[x.kind] || 0) + 1);
+    const summary = Object.entries(counts).map(([k, n]) => n + " " + (KIND_PLURAL[k] || [k, k])[n === 1 ? 0 : 1]).join(", ");
+    const latest = acts[0], top = Math.max(0, ...acts.map(x => Number(x.value) || 0));   // largest single contract
+    a.actions = acts;
+    add({ board: "accounts", id: a.key, src: "accounts", raw: a, level: "MOBILISATION", title: a.account,
+      sub: summary + ". Latest: " + latest.title, date: latest.date, isNew: acts.some(x => x.isNew), value: top || null,
+      url: latest.url, urlLabel: latest.urlLabel,
+      why: acts.length === 1 ? "Something happened at your account " + a.account + " that usually means people on the move: " + latest.title.replace(/^Won /, "a contract win, ") + ". A warm reason for " + (a.owner || "the account owner") + " to get in touch."
+                             : summary + " at your account " + a.account + " recently. One conversation covers them all; " + (a.owner || "the account owner") + " can ask where their teams need to stay.",
+      size: top ? "Largest contract " + money(top) + ". " + sizeEstimate({ value: top }) : "Scale unknown until qualified",
+      tags: [{ t: "Owner: " + (a.owner || "unknown"), c: "green" }].concat(acts.length > 1 ? [{ t: acts.length + " updates", c: "blue" }] : [])
+        .concat(acts.some(x => x.partial) ? [{ t: "Check it's the same company", c: "warn" }] : []),
+      extraSearch: (a.owner || "") + " " + acts.map(x => x.search || x.title).join(" ") });
+  }
   LEADS = out;
   BYKEY = new Map(out.map(l => [l.k, l]));
 }
@@ -775,15 +796,16 @@ function detailsFor(l) {
   } else if (l.board === "nsip") {
     facts = kv([["Reference", x.reference], ["Type", nsipType(x.type)], ["Stage", x.stage], ["Application started", fmtDate(x.start_date)]]);
     evidence = x.description ? `<div class="quote">${esc(x.description)}<small>Planning Inspectorate description</small></div>` : "";
-  } else if (l.board === "events" || l.board === "acctnews") {
+  } else if (l.board === "events") {
     facts = kv([["Account", x.account], ["Account owner", x.owner], ["Publisher", x.publisher], ["Published", x.pubDate]]);
     evidence = x.description ? `<div class="quote">${esc(x.description)}<small>Article summary, verbatim</small></div>` : "";
-  } else if (l.board === "chmoves") {
-    facts = kv([["Account", x.account], ["Account owner", x.owner], ["Company", (x.company_name || "") + (x.company_number ? " (" + x.company_number + ")" : "")],
-      ["Previous office", x.old_address], ["New office", x.new_address], ["Spotted", fmtDate(x.detected_at)]]);
-  } else if (l.board === "prospects") {
-    facts = kv([["Account", x.account], ["Account owner", x.owner], ["Contract", x.contract_title], ["Buyer", x.buyer], ["Value", moneyFull(x.value_amount, x.value_currency)],
-      ["Awarded", fmtDate(x.date)], ["Winner on notice", x.matched_supplier], ["Match", x.match_type === "partial" ? "Name starts with the account name. Check it's the same company." : "Exact name match"], ["Website", x.domain]]);
+  } else if (l.board === "accounts") {
+    facts = kv([["Account", x.account], ["Account owner", x.owner], ["Activity", l.sub.split(". Latest:")[0]]]);
+    extra = `<div class="d-sec"><h3>What happened</h3><ul class="acts">${x.actions.map(a => `<li>
+      <span class="fu-meta">${esc(a.kind)}${a.date ? ", " + esc(fmtDate(a.date)) : ""}${a.isNew ? ' <b class="newtag">New</b>' : ""}</span>
+      <div><b>${esc(a.title)}</b></div>${a.detail ? `<div class="fu-meta">${esc(a.detail)}</div>` : ""}
+      ${a.partial ? `<div class="fu-meta warn">Matched by name. Check it's the same company.</div>` : ""}
+      ${safeUrl(a.url) ? `<a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">${esc(a.urlLabel || "Open")}</a>` : ""}</li>`).join("")}</ul></div>`;
   }
   return { facts, evidence, links, extra };
 }
@@ -986,7 +1008,13 @@ function applyHash() {
   const h = decodeURIComponent((location.hash || "").slice(1));
   if (!h) return;
   if (h === "pipeline") { showView("pipeline"); return; }
-  if (h.startsWith("lead=")) { const k = h.slice(5); if (BYKEY.has(k) || TRACKING[k]) openDrawer(k); return; }
+  if (h.startsWith("lead=")) {
+    let k = h.slice(5);
+    // older links point at one account action (prospects::…); open the account it belongs to
+    if (!BYKEY.has(k) && !TRACKING[k]) { const acc = LEADS.find(l => l.board === "accounts" && l.raw.actions.some(a => a.board + "::" + a.id === k)); if (acc) k = acc.k; }
+    if (BYKEY.has(k) || TRACKING[k]) openDrawer(k);
+    return;
+  }
   const src = HASH_SOURCE[h];
   if (src) {
     $("q").value = ""; $("f-lvl").value = ""; $("f-tstage").value = ""; $("f-new").checked = false; $("f-unas").checked = false;

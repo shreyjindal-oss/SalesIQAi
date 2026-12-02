@@ -403,18 +403,36 @@ _sent_auto = []
 _em.send_auto_assignment = lambda person, leads, backfill=False: (_sent_auto.append((person["email"], len(leads), backfill)), "sent")[1]
 _aa = allocations.auto_assign("2026-12-02T07:20:00Z")
 _al = allocations.get_allocations()
-check(_aa["assigned"] == 2 and _al["prospects::p1"]["email"] == "m@x" and _al["acctnews::a1"]["email"] == "s@x" and _al["prospects::p1"]["auto"],
-      "new account leads assigned to their owners")
-check("prospects::p3" not in _al and _aa["unmatched"] == [{"owner": "Nobody Here", "count": 1}], "old leads skipped, unknown owner reported")
+check(_aa["assigned"] == 2 and _al["accounts::deloitte"]["email"] == "m@x" and _al["accounts::wates"]["email"] == "s@x"
+      and _al["accounts::deloitte"]["auto"] and _al["accounts::deloitte"]["title"] == "Deloitte" and "prospects::p1" not in _al,
+      "new account activity assigned to the owner as one lead per account")
+check("accounts::capita" not in _al and _aa["unmatched"] == [{"owner": "Nobody Here", "count": 1}], "old leads skipped, unknown owner reported")
 check(sorted(_sent_auto) == [("m@x", 1, False), ("s@x", 1, False)], "one email per owner")
 check("tenders::t9" not in _al and _aa["expired"] == 1, "untouched auto-assignments expire after 60 days")
 check(crawler._worked({"auto": True, "stage": "Contacted"}) and not crawler._worked({"auto": True, "stage": "Assigned"}), "only touched leads count as worked")
-_al.pop("acctnews::a1"); _mem["allocations"] = _al
-check(allocations.auto_assign("2026-12-02T07:40:00Z")["assigned"] == 0 and "acctnews::a1" not in allocations.get_allocations(), "re-runs don't re-assign (unassigning sticks)")
-check(allocations.auto_assign("2026-12-02T08:00:00Z", dry=True, backfill=True)["assigned"] == 1 and "prospects::p3" not in allocations.get_allocations(), "dry backfill previews only")
-check(allocations.auto_assign("2026-12-02T08:00:00Z", backfill=True)["assigned"] == 1 and _sent_auto[-1] == ("m@x", 1, True), "backfill assigns existing account leads")
-_ah = _emr.auto_assign_html({"name": "Maninder Sawhney"}, [{"board": "prospects", "id": "p1", "title": "Deloitte won Audit panel", "detail": "buyer HMRC", "partial": True}])
-check("Hi Maninder" in _ah and "Deloitte won Audit panel" in _ah and "same company" in _ah, "assignment email lists the lead")
+_al.pop("accounts::wates"); _mem["allocations"] = _al
+check(allocations.auto_assign("2026-12-02T07:40:00Z")["assigned"] == 0 and "accounts::wates" not in allocations.get_allocations(), "re-runs don't re-assign (unassigning sticks)")
+check(allocations.auto_assign("2026-12-02T08:00:00Z", dry=True, backfill=True)["assigned"] == 1 and "accounts::capita" not in allocations.get_allocations(), "dry backfill previews only")
+check(allocations.auto_assign("2026-12-02T08:00:00Z", backfill=True)["assigned"] == 1 and _sent_auto[-1] == ("m@x", 1, True)
+      and allocations.get_allocations()["accounts::capita"]["email"] == "m@x", "backfill assigns existing account leads")
+# a second action on an owned account notifies its owner; an older per-action record is folded into the account
+_mem["prospects"]["new"] = ["p5"]
+_mem["prospects"]["leads"].append({"id": "p5", "account": "Deloitte", "owner": "Maninder Sawhney", "contract_title": "Rail works"})
+_mem["acctnews"] = {"new": [], "items": [{"id": "a7", "account": "Burges Salmon LLP", "owner": "Sabir Potts", "title": "Burges Salmon opens Leeds office"}]}
+_al = allocations.get_allocations()
+_al["acctnews::a7"] = {"board": "acctnews", "lead_id": "a7", "name": "Emily Marsh", "email": "e@x", "stage": "Contacted", "followups": [{"id": "f", "text": "call"}]}
+_mem["allocations"] = _al
+_upd = allocations.auto_assign("2026-12-03T07:20:00Z")
+_al = allocations.get_allocations()
+check(_upd["updates"] == 1 and _upd["assigned"] == 0 and _sent_auto[-1] == ("m@x", 1, False), "new activity on an owned account goes to its owner, no reassignment")
+check(_upd["folded"] == 1 and "acctnews::a7" not in _al and _al["accounts::burges salmon llp"]["email"] == "e@x"
+      and _al["accounts::burges salmon llp"]["stage"] == "Contacted" and _al["accounts::burges salmon llp"]["followups"], "an earlier per-action assignment is folded into the account lead")
+_emr.CONFIG["DASHBOARD_URL"] = "https://sales-iq.example"
+_ah = _emr.auto_assign_html({"name": "Maninder Sawhney"}, [{"board": "prospects", "id": "p1", "title": "Deloitte won Audit panel", "detail": "buyer HMRC",
+                                                             "partial": True, "account": "Deloitte", "lead": "accounts::deloitte"}])
+check("Hi Maninder" in _ah and "Deloitte won Audit panel" in _ah and "same company" in _ah and "Your account Deloitte" in _ah
+      and "#lead=accounts%3A%3Adeloitte" in _ah, "assignment email lists the lead under its account and links to it")
+_emr.CONFIG["DASHBOARD_URL"] = ""
 check("didn't go out" in _emr.auto_assign_digest({"people": [{"name": "Sharon A Baker", "count": 1, "email_status": "failed HTTP 403: x"}], "unmatched": []}),
       "failed assignment emails show up in the digest")
 

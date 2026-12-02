@@ -179,6 +179,7 @@ _BOARD_LABELS = {
     "hq": "London move", "uk": "UK ex-London move", "fires": "Emergency displacement",
     "sponsors": "New visa sponsor", "regen": "Estate regeneration", "nsip": "National infrastructure project",
     "weather": "Severe weather", "events": "Production / event", "acctnews": "Account news", "chmoves": "Office move",
+    "accounts": "Your account",
 }
 
 
@@ -269,11 +270,12 @@ def auto_assign_html(person, leads, backfill=False):
     rows = "".join(
         '<div style="border-left:3px solid #0B6E69;padding:8px 12px;margin:6px 0;background:#f1f8f7">'
         '<span style="color:#667;font-size:12px">%s</span><br><b>%s</b>%s%s%s</div>'
-        % (_esc(_BOARD_LABELS.get(l["board"], l["board"])), _esc(str(l["title"])[:140]),
+        % (("Your account %s: " % _esc(l["account"]) if l.get("account") else "") + _esc(_BOARD_LABELS.get(l["board"], l["board"]))
+           + (" (new activity)" if l.get("update") else ""), _esc(str(l["title"])[:140]),
            '<br><span style="color:#555;font-size:13px">%s</span>' % _esc(l["detail"]) if l.get("detail") else "",
            '<br><span style="color:#9a5b00;font-size:12px">Matched by name. Check it\'s the same company before you call.</span>' if l.get("partial") else "",
            '<br><a href="%s/#lead=%s" style="color:#0B6E69;font-size:13px">Open in Sales IQ</a>'
-           % (base, requests.utils.quote(l["board"] + "::" + str(l["id"]), safe="")) if base else "")
+           % (base, requests.utils.quote(l.get("lead") or l["board"] + "::" + str(l["id"]), safe="")) if base else "")
         for l in leads[:25])
     more = ""
     if len(leads) > 25:

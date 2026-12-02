@@ -936,7 +936,8 @@ def crawl_tenders(run_ts):
             continue
         m = match_roster(roster_idx, prev.get("matched_supplier")) if roster_idx else None
         still = (not roster_idx) or (m and m["rec"].get("account") == prev.get("account"))
-        if ("prospects::" + str(pid)) in tracked or (still and within_days(prev.get("date") or prev.get("first_seen"), KEEP_DAYS, run_ts)):
+        worked = ("prospects::" + str(pid)) in tracked or ("accounts::" + title_key(prev.get("account"))) in tracked
+        if worked or (still and within_days(prev.get("date") or prev.get("first_seen"), KEEP_DAYS, run_ts)):
             prosp_found[pid] = {**prev, "is_new": False, **({"match_type": m["match_type"]} if m else {})}
         else:
             pruned += 1
